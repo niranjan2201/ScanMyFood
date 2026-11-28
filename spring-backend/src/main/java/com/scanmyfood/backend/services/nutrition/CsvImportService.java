@@ -71,11 +71,13 @@ public class CsvImportService {
 
         try (BufferedReader reader = new BufferedReader(
                 new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8));
-             CSVParser parser = CSVFormat.DEFAULT
-                     .withFirstRecordAsHeader()
-                     .withIgnoreHeaderCase()
-                     .withTrim()
-                     .withIgnoreEmptyLines()
+             CSVParser parser = CSVFormat.DEFAULT.builder()
+                     .setHeader()
+                     .setSkipHeaderRecord(true)
+                     .setIgnoreHeaderCase(true)
+                     .setTrim(true)
+                     .setIgnoreEmptyLines(true)
+                     .build()
                      .parse(reader)) {
 
             List<CsvRow> rows = new ArrayList<>();

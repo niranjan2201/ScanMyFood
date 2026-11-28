@@ -10,7 +10,6 @@ import org.springframework.mock.web.MockMultipartFile;
 
 import com.scanmyfood.backend.mapper.UserIntakeMapper;
 
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.*;
@@ -170,7 +169,6 @@ class CsvImportServiceTest {
 
     private MockMultipartFile multipart(String filename, String content) {
         byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
-        return new MockMultipartFile("file", filename, "text/csv",
-                new java.io.ByteArrayInputStream(bytes));
+        return new MockMultipartFile("file", filename, "text/csv", bytes);
     }
 }
