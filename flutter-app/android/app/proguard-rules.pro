@@ -27,3 +27,8 @@
 
 ## Rive
 -keep class app.rive.** { *; }
+
+## Suppress warnings if optional legacy SafetyNet classes are excluded
+-dontwarn com.google.android.gms.safetynet.**
+-dontwarn okhttp3.**
+-dontwarn okio.**

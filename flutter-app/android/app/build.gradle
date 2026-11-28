@@ -61,8 +61,8 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.release
-            minifyEnabled false
-            shrinkResources false
+            minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
@@ -82,6 +82,7 @@ flutter {
 }
 
 configurations.all {
+    exclude group: 'com.google.android.gms', module: 'play-services-safetynet'
     resolutionStrategy {
         force 'androidx.browser:browser:1.8.0'
         force 'androidx.core:core-ktx:1.13.1'
