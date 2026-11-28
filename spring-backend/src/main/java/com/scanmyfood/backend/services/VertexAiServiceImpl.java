@@ -273,23 +273,27 @@ public class VertexAiServiceImpl implements AiService {
       String prompt = """
           %s
 
-          You are a precise nutrition label reader. Analyze the food product label image carefully.
-          Read EXACT numeric values printed on the label — DO NOT guess or invent values.
+          You are a precise nutrition label reader. Analyze the food product front image and nutrition label image carefully.
+          Read EXACT numeric values printed on the label — DO NOT convert, scale, or invent values.
           Provide response in this strict JSON format:
           {
             "product": {
               "name": "Exact product name from front image",
+              "brand": "Brand name if visible, else null",
+              "barcode": "Barcode digits if visible, else null",
               "category": "Food category (e.g., snack, beverage, supplement, etc.)"
             },
             "nutrition_analysis": {
-              "total_quantity": {"value": 0.0, "unit": "g or ml"},
-              "serving_size": {"value": 0.0, "unit": "g or ml"},
+              "total_quantity": {"value": 0.0, "unit": "g or ml (NET WEIGHT of the entire package)"},
+              "serving_size": {"value": 0.0, "unit": "g or ml (manufacturer serving size)"},
+              "servings_per_package": 0.0,
+              "nutrition_basis": "per_100g | per_100ml | per_serving | per_package",
               "nutrients": [
                 {
                   "name": "nutrient name in snake_case from the list below",
-                  "quantity": {"value": 0.0, "unit": "g, mg, mcg, or kcal"},
+                  "quantity": {"value": 0.0, "unit": "g, mg, mcg, or kcal (EXACT value printed for nutrition_basis)"},
                   "daily_value": 0.0,
-                  "dv_status": "High/Moderate/Low based on calculated DV%%",
+                  "dv_status": "High/Moderate/Low",
                   "goal": "'At least' or 'Less than'",
                   "health_impact": "Good/Moderate/Bad"
                 }
@@ -312,21 +316,21 @@ public class VertexAiServiceImpl implements AiService {
 
           CRITICAL RULES — follow strictly:
           1. For "value" in quantity, ALWAYS use a JSON NUMBER (e.g. 25.5), NEVER a string.
-          2. For "value" in total_quantity and serving_size, ALWAYS use a JSON NUMBER.
-          3. MUST include ALL nutrients from this list: %s
-          4. Read EXACT values from the label. If a nutrient is not on the label, use 0.0.
-          5. Extract serving size and total package quantity from the label.
-          6. Calculate DV%%%% using: (nutrient_per_serving / reference) × 100. References: %s
-          7. Return calculated DV%%%% as a JSON number, not the printed DV.
+          2. Extract "total_quantity" as the NET WEIGHT of the ENTIRE package (e.g., 80 g), separate from "serving_size" (e.g., 20 g). If net weight is not visible, set total_quantity value to 0.0.
+          3. Set "nutrition_basis" to match the column you read from the label ("per_100g", "per_100ml", "per_serving", or "per_package").
+          4. Return the EXACT numbers printed for that "nutrition_basis" — backend will scale to full package deterministically.
+          5. MUST include ALL nutrients from this list: %s
+          6. If a nutrient is not on the label, set its value to 0.0.
+          7. Calculate DV%%%% using: (nutrient_value / reference) × 100. References: %s
           8. No extra text outside the JSON object.
-          9. Use %%%% DV guidelines: 5%%%% or less = Low, 20%%%% or more = High.
-          10. PERSONALIZATION: Tailor primary_concerns to user health conditions and goals.
+          9. PERSONALIZATION: Tailor primary_concerns to user health conditions and goals.
           """
           .formatted(userContext, NutrientConstants.ALL_NUTRIENT_NAMES, NutrientConstants.DAILY_VALUES_REFERENCE);
 
       String responseText = callGeminiMultimodal(prompt, List.of(frontImage, labelImage), false);
       String jsonString = extractJsonString(responseText);
-      return objectMapper.readValue(jsonString, ProductAnalysisResponse.class);
+      ProductAnalysisResponse parsed = objectMapper.readValue(jsonString, ProductAnalysisResponse.class);
+      return nutritionCalculationService.normalizeAndCalculateFullPackage(parsed);
 
     } catch (Exception e) {
       logger.error("Error analyzing product images", e);
@@ -366,7 +370,8 @@ public class VertexAiServiceImpl implements AiService {
                 "analyzed_food_items": [
                   {
                     "name": "Regional Name of the food item",
-                    "canonical_name": "Unique lowercase snake_case English name, e.g., 'cooked_white_rice', 'roti', 'rajma_curry', 'dal_tadka'",
+                    "canonical_name": "Unique lowercase snake_case English name, e.g., 'cooked_white_rice', 'raw_chicken_breast', 'cooked_chicken_breast', 'roti'",
+                    "preparation_state": "RAW | COOKED | BOILED | GRILLED | ROASTED | PREPARED | UNKNOWN",
                     "quantity": {"value": 0, "unit": "g"}
                   }
                 ]
@@ -422,7 +427,8 @@ public class VertexAiServiceImpl implements AiService {
             "analyzed_food_items": [
               {
                 "name": "Regional Name of the food item",
-                "canonical_name": "Unique lowercase snake_case English name, e.g., 'roti', 'idli', 'cooked_white_rice', 'dal_tadka'",
+                "canonical_name": "Unique lowercase snake_case English name, e.g., 'roti', 'raw_chicken_breast', 'cooked_chicken_breast', 'cooked_white_rice'",
+                "preparation_state": "RAW | COOKED | BOILED | GRILLED | ROASTED | PREPARED | UNKNOWN",
                 "quantity": {"value": 0, "unit": "g"}
               }
             ]

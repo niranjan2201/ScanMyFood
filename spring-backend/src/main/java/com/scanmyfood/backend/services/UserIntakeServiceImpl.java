@@ -184,9 +184,15 @@ public class UserIntakeServiceImpl implements UserIntakeService {
         try {
             ProductAnalysisResponse productAnalysis = scannedLabelInput.getProductAnalysisResponse();
             
-            // Extract nutrients
-            Map<String, Quantity> nutrientMap = productAnalysis.getNutritionAnalysis()
-                    .getNutrients()
+            // Ensure full-package basis is normalized before saving
+            ProductAnalysisResponse.NutritionAnalysis na = productAnalysis.getNutritionAnalysis();
+            if (!"full_package".equalsIgnoreCase(na.getDefaultBasisApplied()) && na.getNutritionBasis() != null) {
+                productAnalysis = nutritionCalculationService.normalizeAndCalculateFullPackage(productAnalysis);
+                na = productAnalysis.getNutritionAnalysis();
+            }
+
+            // Extract nutrients (now representing full-package totals when defaultBasisApplied=full_package)
+            Map<String, Quantity> nutrientMap = na.getNutrients()
                     .stream()
                     .collect(Collectors.toMap(
                             Nutrient::getName,
@@ -194,19 +200,23 @@ public class UserIntakeServiceImpl implements UserIntakeService {
                             (v1, v2) -> v1
                     ));
 
-            // Normalize nutrients to per 100g based on serving size (or total quantity if serving size not provided)
-            Quantity servingSize = productAnalysis.getNutritionAnalysis().getServingSize();
-            Quantity totalQuantity = productAnalysis.getNutritionAnalysis().getTotalQuantity();
+            Quantity servingSize = na.getServingSize();
+            Quantity totalQuantity = na.getTotalQuantity();
 
             double servingVal = (servingSize != null && servingSize.getValue() != null && servingSize.getValue() > 0)
-                    ? servingSize.getValue() : 100.0;
+                    ? servingSize.getValue() : 0.0;
             String servingUnit = (servingSize != null && servingSize.getUnit() != null) ? servingSize.getUnit() : "g";
 
             double totalQtyVal = (totalQuantity != null && totalQuantity.getValue() != null && totalQuantity.getValue() > 0)
-                    ? totalQuantity.getValue() : servingVal;
+                    ? totalQuantity.getValue() : (servingVal > 0 ? servingVal : 100.0);
             String totalQtyUnit = (totalQuantity != null && totalQuantity.getUnit() != null) ? totalQuantity.getUnit() : servingUnit;
 
-            double factor = 100.0 / servingVal;
+            // Default logged quantity is the full package net weight; normalize to per-100g/ml using totalQtyVal
+            boolean isFullPackage = "full_package".equalsIgnoreCase(na.getDefaultBasisApplied())
+                    || (totalQuantity != null && totalQuantity.getValue() != null && totalQuantity.getValue() > 0);
+            double loggedQtyVal = isFullPackage ? totalQtyVal : (servingVal > 0 ? servingVal : 100.0);
+            String loggedQtyUnit = isFullPackage ? totalQtyUnit : servingUnit;
+            double factor = 100.0 / loggedQtyVal;
 
             Double energyVal = safeGetNutrientValue(nutrientMap, ENERGY);
             if (energyVal == null) energyVal = safeGetNutrientValue(nutrientMap, CALORIES);
@@ -272,8 +282,8 @@ public class UserIntakeServiceImpl implements UserIntakeService {
                     dailyIntakeId,
                     productName,
                     canonicalName,
-                    servingVal,
-                    servingUnit,
+                    loggedQtyVal,
+                    loggedQtyUnit,
                     1.0,
                     scannedLabelInput.getCreatedAt()
             );

@@ -93,6 +93,12 @@
 			<artifactId>mybatis-spring-boot-starter</artifactId>
 			<version>3.0.5</version>
 		</dependency>
+		<!-- Apache Commons CSV for nutrition dataset import -->
+		<dependency>
+			<groupId>org.apache.commons</groupId>
+			<artifactId>commons-csv</artifactId>
+			<version>1.11.0</version>
+		</dependency>
 		<!-- Spring AI MCP Server for exposing tools to external AI agents -->
 		<dependency>
 			<groupId>org.springframework.ai</groupId>

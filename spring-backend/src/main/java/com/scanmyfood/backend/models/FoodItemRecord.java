@@ -35,6 +35,21 @@ public class FoodItemRecord {
     private Double ironValuePer100g;
     private String ironUnit;
 
+    private Double saturatedFatValuePer100g;
+    private String saturatedFatUnit;
+
+    private String sourceDataset;
+    private String sourceRecordId;
+    private String brandName;
+    private String barcode;
+    private String foodCategory;
+    private String preparationState;
+    private String nutritionBasis;
+    private Double servingQuantity;
+    private String servingUnit;
+    private Double packageNetWeight;
+    private String packageNetUnit;
+
     private Double quantityValue;
     private String quantityUnit;
     private Integer dailyIntakeId;

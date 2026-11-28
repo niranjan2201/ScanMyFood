@@ -3,6 +3,7 @@ package com.scanmyfood.backend.services.nutrition;
 import com.scanmyfood.backend.models.FoodAnalysisResponse;
 import com.scanmyfood.backend.models.FoodItem;
 import com.scanmyfood.backend.models.FoodNutrient;
+import com.scanmyfood.backend.models.ProductAnalysisResponse;
 
 import java.util.List;
 
@@ -40,4 +41,11 @@ public interface NutritionCalculationService {
      * Detects and merges duplicate food items (by canonical name) within the meal.
      */
     void mergeDuplicateFoodItems(FoodAnalysisResponse response);
+
+    /**
+     * Normalizes packaged-food label nutrients from their declared basis
+     * (per_100g, per_100ml, per_serving, per_package) and scales them deterministically
+     * to the full package net weight.
+     */
+    ProductAnalysisResponse normalizeAndCalculateFullPackage(ProductAnalysisResponse response);
 }

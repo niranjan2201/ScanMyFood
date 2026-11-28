@@ -5,6 +5,7 @@ import 'package:read_the_label/models/food_item.dart';
 import 'package:read_the_label/core/constants/nutrient_insights.dart';
 import 'package:read_the_label/core/constants/dv_values.dart';
 import 'package:read_the_label/models/food_nutrient.dart';
+import 'package:read_the_label/models/quantity.dart';
 import 'package:read_the_label/models/image_generation_response.dart';
 import 'package:read_the_label/repositories/spring_backend_repository.dart';
 import 'package:read_the_label/utils/nutrient_utils.dart';
@@ -180,5 +181,41 @@ class DescriptionAnalysisViewModel extends BaseViewModel {
     logger.i("Final _nutrientInfo length: ${_nutrientInfo.length}");
     logger.i("Final _nutrientInfo: $_nutrientInfo");
     logger.i("=== End calculateNutrientInfo ===");
+  }
+
+  /// Updates an individual food item's quantity and deterministically recalculates
+  /// all item nutrients (from per-100g) and total plate nutrients.
+  void updateFoodItemQuantity(int index, double newQuantityValue) {
+    if (index < 0 || index >= _analyzedFoodItems.length || newQuantityValue <= 0) {
+      return;
+    }
+    final updatedItem = _analyzedFoodItems[index].copyWithQuantity(newQuantityValue);
+    _analyzedFoodItems[index] = updatedItem;
+
+    final Map<String, double> totals = {};
+    final Map<String, String> units = {};
+    for (final item in _analyzedFoodItems) {
+      for (final n in item.nutrients) {
+        totals[n.name] = (totals[n.name] ?? 0.0) + n.quantity.value;
+        units[n.name] = n.quantity.unit;
+      }
+    }
+
+    _totalPlateNutrients = totals.entries
+        .map((e) => FoodNutrient(
+              name: e.key,
+              quantity: Quantity(
+                value: double.parse(e.value.toStringAsFixed(2)),
+                unit: units[e.key] ?? '',
+              ),
+            ))
+        .toList();
+
+    if (_foodAnalysisResponse != null) {
+      _foodAnalysisResponse!.totalPlateNutrients = _totalPlateNutrients;
+    }
+
+    calculateNutrientInfo(_totalPlateNutrients);
+    notifyListeners();
   }
 }

@@ -1,0 +1,6 @@
+food_name,calories_per_100g,protein_per_100g,carbohydrate_per_100g,fat_per_100g,fiber_per_100g,sugar_per_100g,sodium_per_100g,iron_per_100g,saturated_fat_per_100g
+Cooked White Rice,130.0,2.7,28.2,0.3,0.4,0.1,1.0,0.2,0.1
+Raw Chicken Breast,120.0,22.5,0.0,2.6,0.0,0.0,65.0,0.7,0.7
+Banana,89.0,1.1,22.8,0.3,2.6,12.2,1.0,0.3,0.1
+Apple,52.0,0.3,13.8,0.2,2.4,10.4,1.0,0.1,0.0
+Ghee,900.0,0.0,0.0,100.0,0.0,0.0,0.0,0.0,61.9

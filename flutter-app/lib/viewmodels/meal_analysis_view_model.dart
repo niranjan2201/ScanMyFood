@@ -7,6 +7,7 @@ import 'package:read_the_label/main.dart';
 import 'package:read_the_label/models/food_analysis_response.dart';
 import 'package:read_the_label/models/food_item.dart';
 import 'package:read_the_label/models/food_nutrient.dart';
+import 'package:read_the_label/models/quantity.dart';
 import 'package:read_the_label/repositories/spring_backend_repository.dart';
 import 'package:read_the_label/utils/nutrient_utils.dart';
 import 'package:read_the_label/viewmodels/base_view_model.dart';
@@ -235,5 +236,41 @@ class MealAnalysisViewModel extends BaseViewModel {
     if (_foodImage != null) {
       await analyzeFoodImage(imageFile: _foodImage!, description: description);
     }
+  }
+
+  /// Updates an individual food item's quantity and deterministically recalculates
+  /// all item nutrients (from per-100g) and total plate nutrients.
+  void updateFoodItemQuantity(int index, double newQuantityValue) {
+    if (index < 0 || index >= _analyzedScannedFoodItems.length || newQuantityValue <= 0) {
+      return;
+    }
+    final updatedItem = _analyzedScannedFoodItems[index].copyWithQuantity(newQuantityValue);
+    _analyzedScannedFoodItems[index] = updatedItem;
+
+    final Map<String, double> totals = {};
+    final Map<String, String> units = {};
+    for (final item in _analyzedScannedFoodItems) {
+      for (final n in item.nutrients) {
+        totals[n.name] = (totals[n.name] ?? 0.0) + n.quantity.value;
+        units[n.name] = n.quantity.unit;
+      }
+    }
+
+    _totalScannedPlateNutrients = totals.entries
+        .map((e) => FoodNutrient(
+              name: e.key,
+              quantity: Quantity(
+                value: double.parse(e.value.toStringAsFixed(2)),
+                unit: units[e.key] ?? '',
+              ),
+            ))
+        .toList();
+
+    if (foodAnalysisResponse != null) {
+      foodAnalysisResponse!.totalPlateNutrients = _totalScannedPlateNutrients;
+    }
+
+    calculateNutrientInfo(_totalScannedPlateNutrients);
+    notifyListeners();
   }
 }

@@ -18,7 +18,14 @@ class QuantityOption {
 }
 
 class QuantitySelector extends StatefulWidget {
-  const QuantitySelector({super.key});
+  final String unitSingular;
+  final String unitPlural;
+
+  const QuantitySelector({
+    super.key,
+    this.unitSingular = 'serving',
+    this.unitPlural = 'servings',
+  });
 
   @override
   State<QuantitySelector> createState() => QuantitySelectorState();
@@ -62,7 +69,7 @@ class QuantitySelectorState extends State<QuantitySelector> {
             ),
           ),
           TextSpan(
-            text: ' ${isPlural ? 'servings' : 'serving'}',
+            text: ' ${isPlural ? widget.unitPlural : widget.unitSingular}',
             style: const TextStyle(
               color: AppColors.secondaryBlackTextColor,
               fontSize: 20,

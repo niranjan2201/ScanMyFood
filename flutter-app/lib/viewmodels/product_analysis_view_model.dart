@@ -152,6 +152,7 @@ class ProductAnalysisViewModel extends BaseViewModel {
       _nutritionAnalysis = null;
       // Clear previous data
       allNutrients = [];
+      _nutrients = [];
       optimalNutrients = [];
       moderateNutrients = [];
       limitNutrients = [];

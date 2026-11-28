@@ -4,7 +4,9 @@ import com.scanmyfood.backend.constants.NutrientConstants;
 import com.scanmyfood.backend.models.FoodAnalysisResponse;
 import com.scanmyfood.backend.models.FoodItem;
 import com.scanmyfood.backend.models.FoodNutrient;
+import com.scanmyfood.backend.models.Nutrient;
 import com.scanmyfood.backend.models.PlateNutrients;
+import com.scanmyfood.backend.models.ProductAnalysisResponse;
 import com.scanmyfood.backend.models.Quantity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -156,17 +158,34 @@ public class NutritionCalculationServiceImpl implements NutritionCalculationServ
 
         Optional<FoodNutrientProfile> profileOpt = nutritionDataProvider.getNutrientProfile(safeCanonical, preparationState);
 
-        List<FoodNutrient> nutrients;
+        FoodNutrientProfile usedProfile;
+        boolean uncertain = false;
+        String uncertaintyReason = null;
+
         if (profileOpt.isPresent()) {
-            FoodNutrientProfile profile = profileOpt.get();
-            nutrients = calculateFromProfile(profile, effectiveWeightInGrams);
+            usedProfile = profileOpt.get();
+            if (usedProfile.isEstimated()) {
+                uncertain = true;
+                uncertaintyReason = "Estimated nutrition profile used.";
+            } else if ((preparationState == null || preparationState.trim().isEmpty()
+                    || "UNKNOWN".equalsIgnoreCase(preparationState))
+                    && !safeCanonical.startsWith("raw_") && !safeCanonical.startsWith("cooked_")) {
+                boolean hasRaw = nutritionDataProvider.hasProfile("raw_" + safeCanonical);
+                boolean hasCooked = nutritionDataProvider.hasProfile("cooked_" + safeCanonical);
+                if (hasRaw && hasCooked) {
+                    uncertain = true;
+                    uncertaintyReason = "Preparation state (raw vs cooked) not specified; defaulted to "
+                            + (usedProfile.getPreparationState() != null ? usedProfile.getPreparationState().toLowerCase() : "cooked")
+                            + " reference.";
+                }
+            }
         } else {
             // Default baseline profile if neither verified nor DB record found
             logger.warn("No nutrient profile found for canonical '{}', using safe estimation", safeCanonical);
-            FoodNutrientProfile fallbackProfile = FoodNutrientProfile.builder()
+            usedProfile = FoodNutrientProfile.builder()
                     .canonicalName(safeCanonical)
                     .displayName(safeName)
-                    .preparationState(preparationState != null ? preparationState : "COOKED")
+                    .preparationState(preparationState != null ? preparationState : "UNKNOWN")
                     .caloriesPer100g(100.0)
                     .proteinPer100g(3.0)
                     .carbohydratePer100g(15.0)
@@ -176,15 +195,25 @@ public class NutritionCalculationServiceImpl implements NutritionCalculationServ
                     .sodiumPer100g(100.0)
                     .dataSource("ESTIMATED_BASELINE")
                     .verified(false)
+                    .estimated(true)
                     .build();
-            nutrients = calculateFromProfile(fallbackProfile, effectiveWeightInGrams);
+            uncertain = true;
+            uncertaintyReason = "No verified nutrition record found; using baseline estimate.";
         }
+
+        List<FoodNutrient> nutrients = calculateFromProfile(usedProfile, effectiveWeightInGrams);
+        List<FoodNutrient> nutrientsPer100g = calculateFromProfile(usedProfile, 100.0);
 
         FoodItem item = new FoodItem();
         item.setName(safeName);
-        item.setCanonicalName(safeCanonical);
+        item.setCanonicalName(usedProfile.getCanonicalName() != null ? usedProfile.getCanonicalName() : safeCanonical);
+        item.setPreparationState(usedProfile.getPreparationState() != null ? usedProfile.getPreparationState() : preparationState);
+        item.setDataSource(usedProfile.getDataSource());
+        item.setUncertaintyFlag(uncertain);
+        item.setUncertaintyReason(uncertaintyReason);
         item.setPortion(portionMultiplier);
         item.setQuantity(new Quantity(round(effectiveWeightInGrams), "g"));
+        item.setNutrientsPer100g(nutrientsPer100g);
         item.setNutrients(nutrients);
         return item;
     }
@@ -232,12 +261,19 @@ public class NutritionCalculationServiceImpl implements NutritionCalculationServ
                     ? item.getQuantity().getUnit() : "g";
             double portion = item.getPortion() > 0 ? item.getPortion() : 1.0;
 
+            String prepState = item.getPreparationState();
+            if ((prepState == null || prepState.trim().isEmpty()) && item.getCanonicalName() != null) {
+                String c = item.getCanonicalName().trim().toLowerCase();
+                if (c.startsWith("raw_")) prepState = "RAW";
+                else if (c.startsWith("cooked_") || c.startsWith("boiled_") || c.startsWith("grilled_") || c.startsWith("roasted_")) prepState = "COOKED";
+            }
+
             FoodItem calculated = calculateFoodItemNutrients(
                     item.getName(),
                     item.getCanonicalName(),
                     qty,
                     unit,
-                    "COOKED",
+                    prepState,
                     portion
             );
             updatedItems.add(calculated);
@@ -302,6 +338,285 @@ public class NutritionCalculationServiceImpl implements NutritionCalculationServ
             }
         }
         response.setAnalyzedFoodItems(new ArrayList<>(mergedMap.values()));
+    }
+
+    @Override
+    public ProductAnalysisResponse normalizeAndCalculateFullPackage(ProductAnalysisResponse response) {
+        if (response == null || response.getNutritionAnalysis() == null) {
+            return response;
+        }
+        ProductAnalysisResponse.NutritionAnalysis na = response.getNutritionAnalysis();
+        List<Nutrient> inputNutrients = na.getNutrients();
+        if (inputNutrients == null || inputNutrients.isEmpty()) {
+            return response;
+        }
+
+        // Preserve original label values for debugging and verification
+        if (na.getRawLabelNutrients() == null || na.getRawLabelNutrients().isEmpty()) {
+            List<Nutrient> rawCopy = new ArrayList<>();
+            for (Nutrient n : inputNutrients) {
+                Nutrient copy = new Nutrient();
+                copy.setName(n.getName());
+                if (n.getQuantity() != null) {
+                    copy.setQuantity(new Quantity(n.getQuantity().getValue(), n.getQuantity().getUnit()));
+                }
+                copy.setDailyValue(n.getDailyValue());
+                copy.setDvStatus(n.getDvStatus());
+                copy.setGoal(n.getGoal());
+                copy.setHealthImpact(n.getHealthImpact());
+                rawCopy.add(copy);
+            }
+            na.setRawLabelNutrients(rawCopy);
+        }
+
+        Quantity totalQty = na.getTotalQuantity();
+        Quantity servingSize = na.getServingSize();
+        Double servingsPerPackage = na.getServingsPerPackage();
+
+        double netWeightVal = (totalQty != null && totalQty.getValue() != null && totalQty.getValue() > 0)
+                ? totalQty.getValue() : 0.0;
+        String netUnit = (totalQty != null && totalQty.getUnit() != null && !totalQty.getUnit().isBlank())
+                ? totalQty.getUnit().trim().toLowerCase() : null;
+
+        double servingVal = (servingSize != null && servingSize.getValue() != null && servingSize.getValue() > 0)
+                ? servingSize.getValue() : 0.0;
+        String servingUnit = (servingSize != null && servingSize.getUnit() != null && !servingSize.getUnit().isBlank())
+                ? servingSize.getUnit().trim().toLowerCase() : null;
+
+        boolean uncertain = false;
+        String uncertaintyReason = null;
+
+        // Derive net weight from servingSize * servingsPerPackage if totalQuantity was missing
+        if (netWeightVal <= 0 && servingVal > 0 && servingsPerPackage != null && servingsPerPackage > 0) {
+            netWeightVal = round(servingVal * servingsPerPackage);
+            netUnit = servingUnit != null ? servingUnit : "g";
+            na.setTotalQuantity(new Quantity(netWeightVal, netUnit));
+        }
+
+        if (netWeightVal <= 0) {
+            uncertain = true;
+            uncertaintyReason = "Package net weight could not be read reliably from the label. Please confirm net weight.";
+        }
+
+        String basis = na.getNutritionBasis() != null ? na.getNutritionBasis().trim().toLowerCase() : "";
+        if (basis.isEmpty()) {
+            if ("ml".equals(netUnit) || "l".equals(netUnit)) {
+                basis = "per_100ml";
+            } else {
+                basis = "per_100g";
+            }
+            na.setNutritionBasis(basis);
+        }
+
+        // Convert net weight / serving weight to compatible base units (never assume 1 ml == 1 g)
+        double netInBase = normalizePackageUnit(netWeightVal, netUnit);
+        double servingInBase = normalizePackageUnit(servingVal, servingUnit != null ? servingUnit : netUnit);
+
+        boolean netIsVolume = isVolumeUnit(netUnit);
+        boolean servingIsVolume = isVolumeUnit(servingUnit);
+        if ((basis.equals("per_100ml") && netUnit != null && !netIsVolume)
+                || (basis.equals("per_100g") && netIsVolume)) {
+            uncertain = true;
+            uncertaintyReason = "Label basis (" + basis + ") and package unit (" + netUnit
+                    + ") differ between mass and volume without density data.";
+        }
+        if (basis.equals("per_serving") && netUnit != null && servingUnit != null && (netIsVolume != servingIsVolume)) {
+            uncertain = true;
+            uncertaintyReason = "Serving unit (" + servingUnit + ") and package unit (" + netUnit
+                    + ") differ between mass and volume without density data.";
+        }
+
+        double scaleFactor = 1.0;
+        if (!uncertain || netInBase > 0) {
+            switch (basis) {
+                case "per_100g":
+                case "per_100ml":
+                    if (netInBase > 0) {
+                        scaleFactor = netInBase / 100.0;
+                    } else {
+                        uncertain = true;
+                        uncertaintyReason = "Package net weight is missing; displaying per-100 reference values.";
+                    }
+                    break;
+                case "per_serving":
+                    if (netInBase > 0 && servingInBase > 0) {
+                        // Scale directly from serving to full package (never multiply twice)
+                        scaleFactor = netInBase / servingInBase;
+                    } else if (servingsPerPackage != null && servingsPerPackage > 0) {
+                        scaleFactor = servingsPerPackage;
+                    } else {
+                        uncertain = true;
+                        uncertaintyReason = "Serving size or net weight missing for per-serving label; cannot scale to full package reliably.";
+                    }
+                    break;
+                case "per_package":
+                    scaleFactor = 1.0;
+                    break;
+                default:
+                    if (netInBase > 0) {
+                        scaleFactor = netInBase / 100.0;
+                    }
+                    break;
+            }
+        }
+
+        List<Nutrient> scaledNutrients = new ArrayList<>();
+        for (Nutrient n : inputNutrients) {
+            Nutrient scaled = new Nutrient();
+            scaled.setName(n.getName());
+            double rawVal = (n.getQuantity() != null && n.getQuantity().getValue() != null)
+                    ? n.getQuantity().getValue() : 0.0;
+            String unit = (n.getQuantity() != null && n.getQuantity().getUnit() != null)
+                    ? n.getQuantity().getUnit() : defaultUnitForNutrient(n.getName());
+
+            double fullPkgVal = round(rawVal * scaleFactor);
+            scaled.setQuantity(new Quantity(fullPkgVal, unit));
+
+            double refDv = getReferenceDailyValue(n.getName());
+            String goal = getGoalForNutrient(n.getName());
+            scaled.setGoal(goal);
+
+            if (refDv > 0) {
+                double dvPercent = round((fullPkgVal / refDv) * 100.0);
+                scaled.setDailyValue(dvPercent);
+                String dvStatus = dvPercent <= 5.0 ? "Low" : (dvPercent >= 20.0 ? "High" : "Moderate");
+                scaled.setDvStatus(dvStatus);
+                scaled.setHealthImpact(computeHealthImpact(dvStatus, goal));
+            } else {
+                scaled.setDailyValue(n.getDailyValue());
+                scaled.setDvStatus(n.getDvStatus() != null ? n.getDvStatus() : "Moderate");
+                scaled.setHealthImpact(n.getHealthImpact() != null ? n.getHealthImpact() : "Moderate");
+            }
+            scaledNutrients.add(scaled);
+        }
+
+        na.setNutrients(scaledNutrients);
+        na.setDefaultBasisApplied("full_package");
+        na.setQuantityUncertain(uncertain);
+        na.setUncertaintyReason(uncertaintyReason);
+        return response;
+    }
+
+    private double normalizePackageUnit(double value, String unit) {
+        if (value <= 0) return 0.0;
+        if (unit == null) return value;
+        switch (unit.trim().toLowerCase()) {
+            case "kg":
+            case "l":
+            case "liter":
+            case "liters":
+            case "litre":
+            case "litres":
+                return value * 1000.0;
+            case "mg":
+                return value * 0.001;
+            default:
+                return value; // g or ml
+        }
+    }
+
+    private boolean isVolumeUnit(String unit) {
+        if (unit == null) return false;
+        String u = unit.trim().toLowerCase();
+        return u.equals("ml") || u.equals("l") || u.equals("liter") || u.equals("liters") || u.equals("litre") || u.equals("litres");
+    }
+
+    private String defaultUnitForNutrient(String name) {
+        if (name == null) return "g";
+        switch (name.toLowerCase()) {
+            case "energy":
+            case "calories":
+                return "kcal";
+            case "sodium":
+            case "cholesterol":
+            case "calcium":
+            case "iron":
+            case "potassium":
+            case "magnesium":
+            case "phosphorus":
+            case "zinc":
+            case "vitamin_c":
+            case "vitamin_b6":
+            case "vitamin_e":
+                return "mg";
+            case "vitamin_a":
+            case "vitamin_d":
+            case "vitamin_k":
+            case "vitamin_b12":
+            case "folate":
+                return "mcg";
+            default:
+                return "g";
+        }
+    }
+
+    private double getReferenceDailyValue(String name) {
+        if (name == null) return 0.0;
+        switch (name.toLowerCase()) {
+            case "energy":
+            case "calories": return 2000.0;
+            case "protein": return 50.0;
+            case "total_carbohydrate": return 275.0;
+            case "dietary_fiber": return 28.0;
+            case "total_sugars":
+            case "added_sugars": return 50.0;
+            case "total_fat": return 78.0;
+            case "saturated_fat": return 20.0;
+            case "cholesterol": return 300.0;
+            case "sodium": return 2300.0;
+            case "calcium": return 1300.0;
+            case "iron": return 18.0;
+            case "potassium": return 4700.0;
+            case "magnesium": return 420.0;
+            case "phosphorus": return 1250.0;
+            case "zinc": return 11.0;
+            case "folate": return 400.0;
+            case "vitamin_a": return 900.0;
+            case "vitamin_c": return 90.0;
+            case "vitamin_d": return 20.0;
+            case "vitamin_e": return 15.0;
+            case "vitamin_k": return 120.0;
+            case "vitamin_b6": return 1.7;
+            case "vitamin_b12": return 2.4;
+            default: return 0.0;
+        }
+    }
+
+    private String getGoalForNutrient(String name) {
+        if (name == null) return "Less than";
+        switch (name.toLowerCase()) {
+            case "protein":
+            case "dietary_fiber":
+            case "calcium":
+            case "iron":
+            case "potassium":
+            case "magnesium":
+            case "phosphorus":
+            case "zinc":
+            case "folate":
+            case "vitamin_a":
+            case "vitamin_c":
+            case "vitamin_d":
+            case "vitamin_e":
+            case "vitamin_k":
+            case "vitamin_b6":
+            case "vitamin_b12":
+                return "At least";
+            default:
+                return "Less than";
+        }
+    }
+
+    private String computeHealthImpact(String dvStatus, String goal) {
+        if ("At least".equals(goal)) {
+            if ("High".equals(dvStatus)) return "Good";
+            if ("Moderate".equals(dvStatus)) return "Moderate";
+            return "Bad";
+        } else {
+            if ("Low".equals(dvStatus)) return "Good";
+            if ("Moderate".equals(dvStatus)) return "Moderate";
+            return "Bad";
+        }
     }
 
     private double round(double val) {

@@ -27,13 +27,22 @@ class ProductAnalysisResponse {
 class ProductInfo {
   final String name;
   final String category;
+  final String? brand;
+  final String? barcode;
 
-  ProductInfo({required this.name, required this.category});
+  ProductInfo({
+    required this.name,
+    required this.category,
+    this.brand,
+    this.barcode,
+  });
 
   factory ProductInfo.fromJson(Map<String, dynamic> json) {
     return ProductInfo(
       name: json['name'] ?? 'Unknown Product',
       category: json['category'] ?? 'Unknown Category',
+      brand: json['brand'],
+      barcode: json['barcode'],
     );
   }
 
@@ -41,6 +50,8 @@ class ProductInfo {
     return {
       'name': name,
       'category': category,
+      if (brand != null) 'brand': brand,
+      if (barcode != null) 'barcode': barcode,
     };
   }
 }
@@ -48,6 +59,11 @@ class ProductInfo {
 class NutritionAnalysis {
   final Quantity totalQuantity;
   final Quantity servingSize;
+  final double? servingsPerPackage;
+  final String? nutritionBasis;
+  final String? defaultBasisApplied;
+  final bool quantityUncertain;
+  final String? uncertaintyReason;
   final List<Nutrient> nutrients;
   final List<PrimaryConcern> primaryConcerns;
   final Map<String, Quantity>? nutrientsMap;
@@ -55,6 +71,11 @@ class NutritionAnalysis {
   NutritionAnalysis({
     required this.totalQuantity,
     required this.servingSize,
+    this.servingsPerPackage,
+    this.nutritionBasis,
+    this.defaultBasisApplied,
+    this.quantityUncertain = false,
+    this.uncertaintyReason,
     required this.nutrients,
     required this.primaryConcerns,
     this.nutrientsMap,
@@ -68,6 +89,11 @@ class NutritionAnalysis {
       servingSize: json['serving_size'] != null
           ? Quantity.fromJson(json['serving_size'])
           : Quantity(value: 0, unit: 'g'),
+      servingsPerPackage: (json['servings_per_package'] as num?)?.toDouble(),
+      nutritionBasis: json['nutrition_basis'],
+      defaultBasisApplied: json['default_basis_applied'],
+      quantityUncertain: json['quantity_uncertain'] == true,
+      uncertaintyReason: json['uncertainty_reason'],
       nutrients: (json['nutrients'] as List?)
               ?.map((n) => Nutrient.fromJson(n))
               .toList() ??
@@ -83,6 +109,13 @@ class NutritionAnalysis {
     return {
       'total_quantity': totalQuantity.toJson(),
       'serving_size': servingSize.toJson(),
+      if (servingsPerPackage != null)
+        'servings_per_package': servingsPerPackage,
+      if (nutritionBasis != null) 'nutrition_basis': nutritionBasis,
+      if (defaultBasisApplied != null)
+        'default_basis_applied': defaultBasisApplied,
+      'quantity_uncertain': quantityUncertain,
+      if (uncertaintyReason != null) 'uncertainty_reason': uncertaintyReason,
       'nutrients': nutrients.map((n) => n.toJson()).toList(),
       'primary_concerns': primaryConcerns.map((c) => c.toJson()).toList(),
       if (nutrientsMap != null)
@@ -115,7 +148,9 @@ class Nutrient {
       quantity: json['quantity'] != null
           ? Quantity.fromJson(json['quantity'])
           : Quantity(value: 0, unit: 'g'),
-      dailyValue: json['daily_value'] ?? '0',
+      dailyValue: (json['daily_value'] is num)
+          ? (json['daily_value'] as num).toDouble()
+          : (double.tryParse(json['daily_value']?.toString() ?? '0') ?? 0.0),
       dvStatus: json['dv_status'] ?? '',
       goal: json['goal'] ?? 'At least',
       healthImpact: json['health_impact'] ?? 'Moderate',
