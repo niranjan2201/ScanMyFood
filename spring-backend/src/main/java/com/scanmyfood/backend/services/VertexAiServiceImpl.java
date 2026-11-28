@@ -372,16 +372,26 @@ public class VertexAiServiceImpl implements AiService {
                     "name": "Regional Name of the food item",
                     "canonical_name": "Unique lowercase snake_case English name, e.g., 'cooked_white_rice', 'raw_chicken_breast', 'cooked_chicken_breast', 'roti'",
                     "preparation_state": "RAW | COOKED | BOILED | GRILLED | ROASTED | PREPARED | UNKNOWN",
-                    "quantity": {"value": 0, "unit": "g"}
+                    "quantity": {"value": 0, "unit": "g"},
+                    "nutrients_per_100g": [
+                      {"name": "calories", "quantity": {"value": 0, "unit": "kcal"}},
+                      {"name": "protein", "quantity": {"value": 0, "unit": "g"}},
+                      {"name": "total_carbohydrate", "quantity": {"value": 0, "unit": "g"}},
+                      {"name": "total_fat", "quantity": {"value": 0, "unit": "g"}},
+                      {"name": "dietary_fiber", "quantity": {"value": 0, "unit": "g"}},
+                      {"name": "total_sugars", "quantity": {"value": 0, "unit": "g"}},
+                      {"name": "sodium", "quantity": {"value": 0, "unit": "mg"}}
+                    ]
                   }
                 ]
               }
 
               Rules:
-              1. Use visual cues to estimate portion weights in grams (or standard units like pieces or cups).
+              1. Use realistic single-plate visual cues to estimate portion weights in grams (e.g. a typical plate serving of cooked rice is 150-250g, curry is 150-200g, a grilled chicken piece is 100-150g). Do not overestimate weights.
               2. For mixed meals, identify individual components separately.
               3. Distinguish cooked vs raw state in canonical_name (e.g. 'cooked_white_rice' vs 'raw_white_rice').
-              4. LOCALIZATION: Return meal_name and food item names in the most common localized names for user's region (%s).
+              4. Provide accurate food-specific per-100g nutrition values in nutrients_per_100g for each item.
+              5. LOCALIZATION: Return meal_name and food item names in the most common localized names for user's region (%s).
               """,
           country));
       String prompt = promptBuilder.toString();
@@ -429,7 +439,16 @@ public class VertexAiServiceImpl implements AiService {
                 "name": "Regional Name of the food item",
                 "canonical_name": "Unique lowercase snake_case English name, e.g., 'roti', 'raw_chicken_breast', 'cooked_chicken_breast', 'cooked_white_rice'",
                 "preparation_state": "RAW | COOKED | BOILED | GRILLED | ROASTED | PREPARED | UNKNOWN",
-                "quantity": {"value": 0, "unit": "g"}
+                "quantity": {"value": 0, "unit": "g"},
+                "nutrients_per_100g": [
+                  {"name": "calories", "quantity": {"value": 0, "unit": "kcal"}},
+                  {"name": "protein", "quantity": {"value": 0, "unit": "g"}},
+                  {"name": "total_carbohydrate", "quantity": {"value": 0, "unit": "g"}},
+                  {"name": "total_fat", "quantity": {"value": 0, "unit": "g"}},
+                  {"name": "dietary_fiber", "quantity": {"value": 0, "unit": "g"}},
+                  {"name": "total_sugars", "quantity": {"value": 0, "unit": "g"}},
+                  {"name": "sodium", "quantity": {"value": 0, "unit": "mg"}}
+                ]
               }
             ]
           }
@@ -437,7 +456,8 @@ public class VertexAiServiceImpl implements AiService {
           Rules:
           1. Distinguish between cooked vs raw state in canonical_name (e.g., 'cooked_white_rice' vs 'raw_white_rice').
           2. Convert measurements to standard units (g, ml, piece, cup, tbsp). If unit not specified, assume grams or pieces as appropriate.
-          3. LOCALIZATION: Return meal_name and food item names using the most common localized names for user's region (%s).
+          3. Provide accurate food-specific per-100g nutrition values in nutrients_per_100g for each item.
+          4. LOCALIZATION: Return meal_name and food item names using the most common localized names for user's region (%s).
           """
           .formatted(country, description, country);
 

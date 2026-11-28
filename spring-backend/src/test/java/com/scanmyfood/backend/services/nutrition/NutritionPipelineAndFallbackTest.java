@@ -172,4 +172,44 @@ class NutritionPipelineAndFallbackTest {
         assertEquals(res1.getTotalPlateNutrients().get(0).getQuantity().getValue(),
                 res2.getTotalPlateNutrients().get(0).getQuantity().getValue());
     }
+
+    @Test
+    void testUnseededFoodUsesAiEstimatePer100gInsteadOfFlat100KcalBaseline() {
+        FoodItem grilledChickenCheese = new FoodItem();
+        grilledChickenCheese.setName("Grilled Chicken with Cheese");
+        grilledChickenCheese.setCanonicalName("grilled_chicken_with_cheese");
+        grilledChickenCheese.setPreparationState("GRILLED");
+        grilledChickenCheese.setQuantity(new Quantity(150.0, "g"));
+        grilledChickenCheese.setNutrientsPer100g(List.of(
+                new FoodNutrient("calories", new Quantity(210.0, "kcal")),
+                new FoodNutrient("protein", new Quantity(24.0, "g")),
+                new FoodNutrient("total_carbohydrate", new Quantity(1.0, "g")),
+                new FoodNutrient("total_fat", new Quantity(12.0, "g")),
+                new FoodNutrient("dietary_fiber", new Quantity(0.0, "g")),
+                new FoodNutrient("total_sugars", new Quantity(0.5, "g")),
+                new FoodNutrient("sodium", new Quantity(420.0, "mg"))
+        ));
+
+        FoodAnalysisResponse response = new FoodAnalysisResponse();
+        response.setMealName("Grilled Chicken with Cheese");
+        response.setAnalyzedFoodItems(List.of(grilledChickenCheese));
+
+        FoodAnalysisResponse result = calculationService.calculatePlateNutrients(response);
+        FoodItem calculated = result.getAnalyzedFoodItems().get(0);
+
+        assertEquals("AI_ESTIMATE", calculated.getDataSource());
+        assertTrue(Boolean.TRUE.equals(calculated.getUncertaintyFlag()));
+
+        double calories = calculated.getNutrients().stream()
+                .filter(n -> "calories".equals(n.getName()))
+                .findFirst().orElseThrow().getQuantity().getValue();
+        double protein = calculated.getNutrients().stream()
+                .filter(n -> "protein".equals(n.getName()))
+                .findFirst().orElseThrow().getQuantity().getValue();
+
+        // 150g * 210 kcal / 100g = 315 kcal (not 150 kcal from flat baseline)
+        assertEquals(315.0, calories, 0.01);
+        // 150g * 24g / 100g = 36g protein (not 4.5g from flat baseline)
+        assertEquals(36.0, protein, 0.01);
+    }
 }

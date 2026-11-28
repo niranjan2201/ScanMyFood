@@ -147,6 +147,13 @@ public class NutritionCalculationServiceImpl implements NutritionCalculationServ
     @Override
     public FoodItem calculateFoodItemNutrients(String name, String canonicalName, double quantityValue, String unit,
                                                String preparationState, Double userProvidedPortion) {
+        return calculateFoodItemNutrientsInternal(name, canonicalName, quantityValue, unit,
+                preparationState, userProvidedPortion, null);
+    }
+
+    private FoodItem calculateFoodItemNutrientsInternal(String name, String canonicalName, double quantityValue, String unit,
+                                                        String preparationState, Double userProvidedPortion,
+                                                        FoodNutrientProfile aiFallbackProfile) {
         String safeName = (name != null && !name.trim().isEmpty()) ? name : "Food item";
         String safeCanonical = (canonicalName != null && !canonicalName.trim().isEmpty())
                 ? canonicalName.trim().toLowerCase().replaceAll("[\\s-]+", "_")
@@ -179,8 +186,13 @@ public class NutritionCalculationServiceImpl implements NutritionCalculationServ
                             + " reference.";
                 }
             }
+        } else if (aiFallbackProfile != null) {
+            logger.info("No verified DB profile for '{}'; using AI-estimated per-100g nutrition", safeCanonical);
+            usedProfile = aiFallbackProfile;
+            uncertain = true;
+            uncertaintyReason = "AI-estimated nutrition per 100g used; no verified database record found.";
         } else {
-            // Default baseline profile if neither verified nor DB record found
+            // Default baseline profile only if neither verified DB nor AI estimate is available
             logger.warn("No nutrient profile found for canonical '{}', using safe estimation", safeCanonical);
             usedProfile = FoodNutrientProfile.builder()
                     .canonicalName(safeCanonical)
@@ -268,13 +280,15 @@ public class NutritionCalculationServiceImpl implements NutritionCalculationServ
                 else if (c.startsWith("cooked_") || c.startsWith("boiled_") || c.startsWith("grilled_") || c.startsWith("roasted_")) prepState = "COOKED";
             }
 
-            FoodItem calculated = calculateFoodItemNutrients(
+            FoodNutrientProfile aiProfile = extractProfileFromFoodItem(item, qty, unit, prepState);
+            FoodItem calculated = calculateFoodItemNutrientsInternal(
                     item.getName(),
                     item.getCanonicalName(),
                     qty,
                     unit,
                     prepState,
-                    portion
+                    portion,
+                    aiProfile
             );
             updatedItems.add(calculated);
         }
@@ -617,6 +631,94 @@ public class NutritionCalculationServiceImpl implements NutritionCalculationServ
             if ("Moderate".equals(dvStatus)) return "Moderate";
             return "Bad";
         }
+    }
+
+    private FoodNutrientProfile extractProfileFromFoodItem(FoodItem item, double qty, String unit, String prepState) {
+        if (item == null) {
+            return null;
+        }
+        List<FoodNutrient> sourceList = item.getNutrientsPer100g();
+        double scaleTo100g = 1.0;
+        if (sourceList == null || sourceList.isEmpty()) {
+            sourceList = item.getNutrients();
+            if (sourceList == null || sourceList.isEmpty()) {
+                return null;
+            }
+            double grams = convertToGrams(
+                    item.getCanonicalName() != null ? item.getCanonicalName() : "",
+                    qty, unit);
+            if (grams <= 0) {
+                return null;
+            }
+            scaleTo100g = 100.0 / grams;
+        }
+
+        double calories = 0.0, protein = 0.0, carbs = 0.0, fat = 0.0, fiber = 0.0, sugar = 0.0, sodium = 0.0;
+        for (FoodNutrient fn : sourceList) {
+            if (fn == null || fn.getName() == null || fn.getQuantity() == null || fn.getQuantity().getValue() == null) {
+                continue;
+            }
+            double val = fn.getQuantity().getValue() * scaleTo100g;
+            String key = fn.getName().trim().toLowerCase().replaceAll("[\\s-]+", "_");
+            switch (key) {
+                case "calories":
+                case "energy":
+                    calories = val;
+                    break;
+                case "protein":
+                    protein = val;
+                    break;
+                case "total_carbohydrate":
+                case "carbohydrates":
+                case "carbohydrate":
+                case "carbs":
+                    carbs = val;
+                    break;
+                case "total_fat":
+                case "fat":
+                    fat = val;
+                    break;
+                case "dietary_fiber":
+                case "fiber":
+                case "fibre":
+                    fiber = val;
+                    break;
+                case "total_sugars":
+                case "sugars":
+                case "sugar":
+                    sugar = val;
+                    break;
+                case "sodium":
+                    sodium = val;
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        if (calories <= 0.0 && protein <= 0.0 && carbs <= 0.0 && fat <= 0.0) {
+            return null;
+        }
+
+        String safeCanonical = (item.getCanonicalName() != null && !item.getCanonicalName().trim().isEmpty())
+                ? item.getCanonicalName().trim().toLowerCase().replaceAll("[\\s-]+", "_")
+                : (item.getName() != null ? item.getName().trim().toLowerCase().replaceAll("[^a-z0-9]+", "_") : "food_item");
+
+        return FoodNutrientProfile.builder()
+                .canonicalName(safeCanonical)
+                .displayName(item.getName() != null ? item.getName() : safeCanonical)
+                .preparationState(prepState != null ? prepState : "UNKNOWN")
+                .caloriesPer100g(round(calories))
+                .proteinPer100g(round(protein))
+                .carbohydratePer100g(round(carbs))
+                .fatPer100g(round(fat))
+                .fiberPer100g(round(fiber))
+                .sugarPer100g(round(sugar))
+                .sodiumPer100g(round(sodium))
+                .dataSource("AI_ESTIMATE")
+                .verified(false)
+                .estimated(true)
+                .build();
     }
 
     private double round(double val) {

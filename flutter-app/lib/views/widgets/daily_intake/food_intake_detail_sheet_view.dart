@@ -37,6 +37,13 @@ class _FoodIntakeDetailSheetViewState extends State<FoodIntakeDetailSheetView> {
   void initState() {
     super.initState();
     _extractColor();
+    // Saved intake records already reflect their logged portion; reset any stale
+    // global portionMultiplier so EnergyDistributionBar and list tiles match TotalNutrientsCard.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<UiViewModel>().updatePortionMultiplier(1.0);
+      }
+    });
   }
 
   Future<void> _extractColor() async {
