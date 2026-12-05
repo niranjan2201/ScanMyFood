@@ -45,13 +45,69 @@ class FoodItem {
   /// Recalculates all nutrients deterministically from the normalized per-100g reference.
   /// Never scales from previously scaled values to avoid cumulative errors.
   FoodItem copyWithQuantity(double newQuantityValue, {String? unit}) {
+    return copyWithQuantityAndState(newQuantityValue, unit: unit);
+  }
+
+  /// Recalculates nutrients for a new quantity and optionally switches preparation state (RAW <-> COOKED).
+  FoodItem copyWithQuantityAndState(
+    double newQuantityValue, {
+    String? unit,
+    String? newPreparationState,
+  }) {
     final safeQty = newQuantityValue > 0 ? newQuantityValue : 0.0;
     final factor = safeQty / 100.0;
-    final scaledNutrients = nutrientsPer100g
+
+    final oldState = (preparationState ?? 'COOKED').toUpperCase();
+    final targetState =
+        (newPreparationState ?? oldState).toUpperCase();
+
+    List<FoodNutrient> effectivePer100g = nutrientsPer100g;
+    String? updatedCanonical = canonicalName;
+
+    if (newPreparationState != null && targetState != oldState) {
+      final isRawTarget = targetState == 'RAW';
+      final isRawOld = oldState == 'RAW';
+      if (isRawTarget != isRawOld) {
+        final lowerName = '${canonicalName ?? ''} $name'.toLowerCase();
+        final isWaterAbsorbing = lowerName.contains('rice') ||
+            lowerName.contains('oats') ||
+            lowerName.contains('quinoa') ||
+            lowerName.contains('pasta') ||
+            lowerName.contains('dal') ||
+            lowerName.contains('lentil') ||
+            lowerName.contains('chickpea') ||
+            lowerName.contains('bean');
+        // Grains/legumes absorb water (~2.5x) when cooked; meats/veg lose moisture (~1.35x concentration).
+        final double stateRatio = isWaterAbsorbing
+            ? (isRawTarget ? 2.5 : (1.0 / 2.5))
+            : (isRawTarget ? (1.0 / 1.35) : 1.35);
+
+        effectivePer100g = nutrientsPer100g
+            .map((n) => FoodNutrient(
+                  name: n.name,
+                  quantity: Quantity(
+                    value: double.parse(
+                        (n.quantity.value * stateRatio).toStringAsFixed(2)),
+                    unit: n.quantity.unit,
+                  ),
+                ))
+            .toList();
+      }
+
+      if (updatedCanonical != null && updatedCanonical.isNotEmpty) {
+        final stripped = updatedCanonical
+            .replaceFirst(RegExp(r'^(raw|cooked|boiled|grilled|roasted)_'), '');
+        updatedCanonical =
+            '${targetState == 'RAW' ? 'raw' : 'cooked'}_$stripped';
+      }
+    }
+
+    final scaledNutrients = effectivePer100g
         .map((n) => FoodNutrient(
               name: n.name,
               quantity: Quantity(
-                value: double.parse((n.quantity.value * factor).toStringAsFixed(2)),
+                value:
+                    double.parse((n.quantity.value * factor).toStringAsFixed(2)),
                 unit: n.quantity.unit,
               ),
             ))
@@ -60,8 +116,8 @@ class FoodItem {
     return FoodItem(
       name: name,
       portion: portion,
-      canonicalName: canonicalName,
-      preparationState: preparationState,
+      canonicalName: updatedCanonical,
+      preparationState: targetState,
       uncertaintyFlag: uncertaintyFlag,
       uncertaintyReason: uncertaintyReason,
       dataSource: dataSource,
@@ -69,7 +125,7 @@ class FoodItem {
         value: double.parse(safeQty.toStringAsFixed(2)),
         unit: unit ?? quantity.unit,
       ),
-      nutrientsPer100g: nutrientsPer100g,
+      nutrientsPer100g: effectivePer100g,
       nutrients: scaledNutrients,
     );
   }

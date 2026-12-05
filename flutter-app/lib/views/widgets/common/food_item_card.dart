@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:read_the_label/core/constants/app_constants.dart';
 import 'package:read_the_label/theme/app_colors.dart';
 import 'package:read_the_label/theme/app_text_styles.dart';
 import 'package:read_the_label/utils/nutrient_utils.dart';
+import 'package:read_the_label/viewmodels/description_analysis_view_model.dart';
+import 'package:read_the_label/views/widgets/common/edit_food_item_sheet.dart';
 import 'package:read_the_label/views/widgets/common/food_nutreint_tile.dart';
 import 'package:read_the_label/models/food_item.dart';
 
@@ -186,86 +189,16 @@ class FoodItemCard extends StatelessWidget {
   }
 
   void _showEditDialog(BuildContext context) {
-    final controller = TextEditingController(text: item.quantity.toString());
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppColors.cardBackground,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(
-            color: AppColors.divider,
-            width: 1,
-          ),
-        ),
-        title: Text(
-          'Edit Quantity',
-          style: AppTextStyles.withColor(
-            AppTextStyles.heading3,
-            AppColors.primaryWhite,
-          ),
-        ),
-        content: TextField(
-          controller: controller,
-          keyboardType: TextInputType.number,
-          style: AppTextStyles.withColor(
-            AppTextStyles.bodyLarge,
-            AppColors.primaryWhite,
-          ),
-          decoration: InputDecoration(
-            hintText: 'Enter quantity in ${item.quantity.unit}',
-            hintStyle: AppTextStyles.withColor(
-              AppTextStyles.bodyMedium,
-              AppColors.textSecondary,
-            ),
-            filled: true,
-            fillColor: AppColors.inputBackground,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: AppColors.divider),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: AppColors.divider),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: AppColors.secondaryGreen, width: 2),
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            child: Text(
-              'Cancel',
-              style: AppTextStyles.withColor(
-                AppTextStyles.bodyMedium,
-                AppColors.textSecondary,
-              ),
-            ),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-          TextButton(
-            child: Text(
-              'Save',
-              style: AppTextStyles.withColor(
-                AppTextStyles.withWeight(
-                    AppTextStyles.bodyMedium, FontWeight.w600),
-                AppColors.secondaryGreen,
-              ),
-            ),
-            onPressed: () {
-              double? newQuantity = double.tryParse(controller.text);
-              if (newQuantity != null) {
-                // item.updateQuantity(newQuantity);
-                // context.read<MealAnalysisViewModel>().updateTotalNutrients();
-              }
-              Navigator.of(context).pop();
-            },
-          ),
-        ],
-      ),
+    showEditFoodItemSheet(
+      context,
+      item: item,
+      onSave: (newQty, prepState) {
+        context.read<DescriptionAnalysisViewModel>().updateFoodItem(
+              index,
+              newQty,
+              preparationState: prepState,
+            );
+      },
     );
   }
 }

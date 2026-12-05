@@ -238,13 +238,22 @@ class MealAnalysisViewModel extends BaseViewModel {
     }
   }
 
-  /// Updates an individual food item's quantity and deterministically recalculates
-  /// all item nutrients (from per-100g) and total plate nutrients.
-  void updateFoodItemQuantity(int index, double newQuantityValue) {
-    if (index < 0 || index >= _analyzedScannedFoodItems.length || newQuantityValue <= 0) {
+  /// Updates an individual food item's quantity and/or preparation state and
+  /// deterministically recalculates all item nutrients (from per-100g) and total plate nutrients.
+  void updateFoodItem(
+    int index,
+    double newQuantityValue, {
+    String? preparationState,
+  }) {
+    if (index < 0 ||
+        index >= _analyzedScannedFoodItems.length ||
+        newQuantityValue <= 0) {
       return;
     }
-    final updatedItem = _analyzedScannedFoodItems[index].copyWithQuantity(newQuantityValue);
+    final updatedItem = _analyzedScannedFoodItems[index].copyWithQuantityAndState(
+      newQuantityValue,
+      newPreparationState: preparationState,
+    );
     _analyzedScannedFoodItems[index] = updatedItem;
 
     final Map<String, double> totals = {};
@@ -267,10 +276,17 @@ class MealAnalysisViewModel extends BaseViewModel {
         .toList();
 
     if (foodAnalysisResponse != null) {
+      if (index < foodAnalysisResponse!.analyzedFoodItems.length) {
+        foodAnalysisResponse!.analyzedFoodItems[index] = updatedItem;
+      }
       foodAnalysisResponse!.totalPlateNutrients = _totalScannedPlateNutrients;
     }
 
     calculateNutrientInfo(_totalScannedPlateNutrients);
     notifyListeners();
+  }
+
+  void updateFoodItemQuantity(int index, double newQuantityValue) {
+    updateFoodItem(index, newQuantityValue);
   }
 }

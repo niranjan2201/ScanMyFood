@@ -25,6 +25,18 @@ import 'package:read_the_label/services/notification_service.dart';
 import 'package:read_the_label/services/tools/tool_execution_client.dart';
 import 'base_view_model.dart';
 
+class DailyTrendPoint {
+  final DateTime date;
+  final double calories;
+  final double protein;
+
+  const DailyTrendPoint({
+    required this.date,
+    required this.calories,
+    required this.protein,
+  });
+}
+
 class DailyIntakeViewModel extends BaseViewModel {
   // Dependencies
   IntakeRepositoryInterface intakeRepository;
@@ -803,6 +815,109 @@ class DailyIntakeViewModel extends BaseViewModel {
     logger.i("Final _nutrientInfo length: ${_nutrientInfo.length}");
     logger.i("Final _nutrientInfo: $_nutrientInfo");
     logger.i("=== End calculateNutrientInfo ===");
+  }
+
+  bool _isTrendLoading = false;
+  bool get isTrendLoading => _isTrendLoading;
+
+  /// Ensures all dates in the last [days] days (including today) are loaded in cache.
+  Future<void> ensureTrendRangeLoaded(int days) async {
+    final uid = authService.currentUser?.uid;
+    if (uid == null) return;
+
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final fromDate = today.subtract(Duration(days: days - 1));
+
+    bool hasMissing = false;
+    for (int i = 0; i < days; i++) {
+      final key = _formatDateKey(fromDate.add(Duration(days: i)));
+      if (!_dailyIntakeCache.containsKey(key)) {
+        hasMissing = true;
+        break;
+      }
+    }
+    if (!hasMissing) return;
+
+    _isTrendLoading = true;
+    notifyListeners();
+    try {
+      final output = await intakeRepository.getDailyIntake(
+        uid,
+        fromDate,
+        today,
+      );
+
+      for (var dayData in output.dailyIntakes) {
+        dayData.dailyIntake.removeWhere(
+            (item) => item.id != null && _deletedIntakeIds.contains(item.id));
+      }
+
+      final returnedMap = {
+        for (var data in output.dailyIntakes) _formatDateKey(data.date): data
+      };
+
+      for (int i = 0; i < days; i++) {
+        final date = fromDate.add(Duration(days: i));
+        final dateKey = _formatDateKey(date);
+        _dailyIntakeCache[dateKey] = returnedMap[dateKey] ??
+            DailyIntakeData(
+              date: date,
+              totalNutrients: [],
+              dailyIntake: [],
+            );
+      }
+
+      await saveCacheToDevice();
+    } catch (e) {
+      debugPrint("Failed to load $days-day trend range: $e");
+    } finally {
+      _isTrendLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Returns daily calories and protein totals for the last [days] days (oldest -> today).
+  List<DailyTrendPoint> getTrendData(int days) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final List<DailyTrendPoint> points = [];
+
+    for (int i = days - 1; i >= 0; i--) {
+      final date = today.subtract(Duration(days: i));
+      final data = _dailyIntakeCache[_formatDateKey(date)];
+      double calories = 0.0;
+      double protein = 0.0;
+
+      if (data != null) {
+        if (data.dailyIntake.isNotEmpty) {
+          for (final record in data.dailyIntake) {
+            final recordCal = record.caloriesValue > 0
+                ? record.caloriesValue
+                : record.energyValue;
+            calories += recordCal;
+            protein += record.proteinValue;
+          }
+        } else if (data.totalNutrients.isNotEmpty) {
+          for (final n in data.totalNutrients) {
+            final key = n.name.toLowerCase();
+            if (key == 'calories' || key == 'energy') {
+              calories += n.quantity.value;
+            } else if (key == 'protein') {
+              protein += n.quantity.value;
+            }
+          }
+        }
+      }
+
+      points.add(DailyTrendPoint(
+        date: date,
+        calories: calories,
+        protein: protein,
+      ));
+    }
+
+    return points;
   }
 
   @override

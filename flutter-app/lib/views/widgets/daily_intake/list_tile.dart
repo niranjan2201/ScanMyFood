@@ -7,12 +7,14 @@ import 'package:read_the_label/core/constants/app_constants.dart';
 import 'package:read_the_label/models/food_item.dart';
 import 'package:read_the_label/utils/nutrient_utils.dart';
 import 'package:read_the_label/viewmodels/ui_view_model.dart';
+import 'package:read_the_label/views/widgets/common/edit_food_item_sheet.dart';
 
 class AppListTile extends StatefulWidget {
   final FoodItem item;
   final int index;
   final Color? dominantColor;
   final VoidCallback? onTap;
+  final void Function(double quantity, String preparationState)? onEditItem;
 
   const AppListTile({
     super.key,
@@ -20,6 +22,7 @@ class AppListTile extends StatefulWidget {
     required this.index,
     required this.dominantColor,
     this.onTap,
+    this.onEditItem,
   });
 
   @override
@@ -170,6 +173,23 @@ class _AppListTileState extends State<AppListTile>
                             ],
                           ),
                         ),
+                        if (widget.onEditItem != null)
+                          IconButton(
+                            tooltip: 'Edit weight / Raw vs Cooked',
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(),
+                            icon: Icon(
+                              Icons.edit_outlined,
+                              color: AppColors.getSubtitleColor(
+                                  widget.dominantColor ?? Colors.black),
+                              size: 18,
+                            ),
+                            onPressed: () => showEditFoodItemSheet(
+                              context,
+                              item: widget.item,
+                              onSave: widget.onEditItem!,
+                            ),
+                          ),
                         Icon(
                           _isExpanded
                               ? CupertinoIcons.chevron_up

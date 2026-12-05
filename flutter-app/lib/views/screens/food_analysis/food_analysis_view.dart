@@ -92,13 +92,28 @@ class _FoodAnalysisViewState extends State<FoodAnalysisView> {
       curve: Curves.easeInOut,
       builder: (context, animatedColor, child) {
         final displayColor = animatedColor ?? AppColors.background;
-        return Container(
-          color: displayColor,
-          child: CustomScrollView(
-            slivers: [
-              SliverAppBar(
-                backgroundColor: displayColor,
-                pinned: true,
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: Image.asset(
+                'assets/images/Golden_Neon_Wave.png',
+                fit: BoxFit.cover,
+              ),
+            ),
+            Positioned.fill(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 800),
+                curve: Curves.easeInOut,
+                color: hasResults
+                    ? displayColor.withValues(alpha: 0.78)
+                    : Colors.black.withValues(alpha: 0.35),
+              ),
+            ),
+            CustomScrollView(
+              slivers: [
+                SliverAppBar(
+                  backgroundColor: Colors.transparent,
+                  pinned: true,
                 expandedHeight: 120,
                 flexibleSpace: FlexibleSpaceBar(
                   expandedTitleScale: 1.75,
@@ -195,6 +210,13 @@ class _FoodAnalysisViewState extends State<FoodAnalysisView> {
                                             item: entry.value,
                                             index: entry.key,
                                             dominantColor: displayColor,
+                                            onEditItem: (qty, prepState) {
+                                              mealAnalysisProvider.updateFoodItem(
+                                                entry.key,
+                                                qty,
+                                                preparationState: prepState,
+                                              );
+                                            },
                                           )),
 
                                   TotalNutrientsCard(
@@ -243,6 +265,7 @@ class _FoodAnalysisViewState extends State<FoodAnalysisView> {
               ),
             ],
           ),
+        ],
         );
       },
     );
