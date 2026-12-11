@@ -7,6 +7,7 @@ import 'package:read_the_label/core/constants/app_constants.dart';
 import 'package:read_the_label/models/food_item.dart';
 import 'package:read_the_label/utils/nutrient_utils.dart';
 import 'package:read_the_label/viewmodels/ui_view_model.dart';
+import 'package:read_the_label/views/widgets/common/data_source_badge.dart';
 import 'package:read_the_label/views/widgets/common/edit_food_item_sheet.dart';
 
 class AppListTile extends StatefulWidget {
@@ -169,7 +170,15 @@ class _AppListTileState extends State<AppListTile>
                                   letterSpacing: 0.2,
                                   height: 1.2,
                                 ),
-                              )
+                              ),
+                              if (widget.item.dataSource != null ||
+                                  widget.item.uncertaintyFlag) ...[
+                                const SizedBox(height: 6),
+                                DataSourceBadge(
+                                  dataSource: widget.item.dataSource,
+                                  uncertaintyFlag: widget.item.uncertaintyFlag,
+                                ),
+                              ],
                             ],
                           ),
                         ),

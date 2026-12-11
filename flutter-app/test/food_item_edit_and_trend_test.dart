@@ -3,6 +3,8 @@ import 'package:read_the_label/core/constants/app_constants.dart';
 import 'package:read_the_label/models/food_item.dart';
 import 'package:read_the_label/models/food_nutrient.dart';
 import 'package:read_the_label/models/quantity.dart';
+import 'package:read_the_label/models/user_profile.dart';
+import 'package:read_the_label/viewmodels/daily_intake_view_model.dart';
 
 void main() {
   group('FoodItem.copyWithQuantityAndState', () {
@@ -111,6 +113,42 @@ void main() {
       );
       expect(backToRaw.preparationState, 'RAW');
       expect(backToRaw.canonicalName, 'raw_chicken_breast');
+    });
+  });
+
+  group('DailyIntakeViewModel.computePersonalizedGoals', () {
+    test('calculates weight-loss vs muscle-gain calorie & protein targets from profile', () {
+      final lossProfile = UserProfile(
+        userId: 'u1',
+        email: 'a@b.com',
+        displayName: 'Test',
+        isOnboardingComplete: true,
+        heightFeet: 5,
+        heightInches: 9,
+        weightKg: 75.0,
+        goal: 'WEIGHT_LOSS',
+        healthConditions: const [],
+      );
+
+      final gainProfile = UserProfile(
+        userId: 'u2',
+        email: 'a@b.com',
+        displayName: 'Test',
+        isOnboardingComplete: true,
+        heightFeet: 5,
+        heightInches: 9,
+        weightKg: 75.0,
+        goal: 'MUSCLE_GAIN',
+        healthConditions: const [],
+      );
+
+      final lossGoals = DailyIntakeViewModel.computePersonalizedGoals(lossProfile);
+      final gainGoals = DailyIntakeViewModel.computePersonalizedGoals(gainProfile);
+
+      expect(gainGoals['calories']!, greaterThan(lossGoals['calories']!));
+      expect(gainGoals['protein']!, 120.0); // 75 * 1.6
+      expect(lossGoals['protein']!, 105.0); // 75 * 1.4
+      expect(lossGoals['waterMl']!, 2750.0); // 75 * 35 = 2625 -> 2750
     });
   });
 }

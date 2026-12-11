@@ -80,38 +80,43 @@ public class CsvImportService {
                      .build()
                      .parse(reader)) {
 
-            List<CsvRow> rows = new ArrayList<>();
+            // Stream records in chunks of 500 to support large bulk CSV imports (USDA / IFCT / Open Food Facts)
+            final int batchSize = 500;
+            List<CsvRow> batch = new ArrayList<>(batchSize);
             for (CSVRecord record : parser) {
                 result.total++;
                 try {
-                    CsvRow row = parseRecord(record, sourceId);
-                    rows.add(row);
+                    batch.add(parseRecord(record, sourceId));
                 } catch (Exception e) {
                     result.skipped++;
                     result.errors.add("Row " + record.getRecordNumber() + ": " + e.getMessage());
                     log.warn("CSV import skip row {}: {}", record.getRecordNumber(), e.getMessage());
                 }
-            }
-
-            // Batch upsert in chunks of 500
-            int batchSize = 500;
-            for (int i = 0; i < rows.size(); i += batchSize) {
-                List<CsvRow> batch = rows.subList(i, Math.min(i + batchSize, rows.size()));
-                for (CsvRow row : batch) {
-                    try {
-                        upsertRow(row, verified);
-                        result.imported++;
-                    } catch (Exception e) {
-                        result.skipped++;
-                        result.errors.add("DB upsert failed for '" + row.canonicalName + "': " + e.getMessage());
-                        log.error("DB upsert failed for {}: {}", row.canonicalName, e.getMessage());
-                    }
+                if (batch.size() >= batchSize) {
+                    flushBatch(batch, verified, result);
+                    batch.clear();
                 }
+            }
+            if (!batch.isEmpty()) {
+                flushBatch(batch, verified, result);
             }
         }
 
         log.info("CSV import [{}] complete: {}", sourceId, result);
         return result;
+    }
+
+    private void flushBatch(List<CsvRow> batch, boolean verified, ImportResult result) {
+        for (CsvRow row : batch) {
+            try {
+                upsertRow(row, verified);
+                result.imported++;
+            } catch (Exception e) {
+                result.skipped++;
+                result.errors.add("DB upsert failed for '" + row.canonicalName + "': " + e.getMessage());
+                log.error("DB upsert failed for {}: {}", row.canonicalName, e.getMessage());
+            }
+        }
     }
 
     // ─────────────────────────── parsing ───────────────────────────────────

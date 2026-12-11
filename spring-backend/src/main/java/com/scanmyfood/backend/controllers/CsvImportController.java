@@ -4,6 +4,8 @@ import com.scanmyfood.backend.services.nutrition.CsvImportService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -34,19 +36,29 @@ public class CsvImportController {
     @Autowired
     private CsvImportService csvImportService;
 
+    @Value("${ADMIN_API_KEY:}")
+    private String adminApiKey;
+
     /**
      * Upload and import a nutrition CSV file.
      *
-     * @param file     the CSV file (multipart)
-     * @param sourceId identifier of the source dataset
-     * @param verified whether to mark imported records as verified reference data (default false)
+     * @param file        the CSV file (multipart)
+     * @param sourceId    identifier of the source dataset
+     * @param verified    whether to mark imported records as verified reference data (default false)
+     * @param providedKey optional X-Admin-Key header required when ADMIN_API_KEY env var is configured
      * @return JSON summary with total, imported, skipped counts and any error messages
      */
     @PostMapping("/csv-import")
     public ResponseEntity<Map<String, Object>> importCsv(
             @RequestParam("file") MultipartFile file,
             @RequestParam(value = "sourceId", defaultValue = "GENERIC") String sourceId,
-            @RequestParam(value = "verified", defaultValue = "false") boolean verified) {
+            @RequestParam(value = "verified", defaultValue = "false") boolean verified,
+            @RequestHeader(value = "X-Admin-Key", required = false) String providedKey) {
+
+        if (adminApiKey != null && !adminApiKey.isBlank() && !adminApiKey.equals(providedKey)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("error", "Forbidden: invalid or missing X-Admin-Key"));
+        }
 
         if (file == null || file.isEmpty()) {
             return ResponseEntity.badRequest()

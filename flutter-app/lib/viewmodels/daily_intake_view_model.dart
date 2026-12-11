@@ -14,6 +14,7 @@ import 'package:read_the_label/models/food_nutrient.dart';
 import 'package:read_the_label/models/product_analysis_response.dart';
 import 'package:read_the_label/models/save_intake_output.dart';
 import 'package:read_the_label/models/user_intake_output.dart';
+import 'package:read_the_label/models/user_profile.dart';
 import 'package:read_the_label/repositories/ai_repository_interface.dart';
 import 'package:read_the_label/repositories/intake_repository_interface.dart';
 import 'package:read_the_label/services/auth_service.dart';
@@ -222,9 +223,11 @@ class DailyIntakeViewModel extends BaseViewModel {
     double? protein,
     double? carbs,
     double? fat,
+    bool isCustom = true,
   }) async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('user_goal_custom', isCustom);
       if (calories != null && calories > 0) {
         _calorieGoal = calories;
         await prefs.setDouble('user_goal_calories', calories);
@@ -253,7 +256,108 @@ class DailyIntakeViewModel extends BaseViewModel {
       protein: 50.0,
       carbs: 275.0,
       fat: 78.0,
+      isCustom: false,
     );
+  }
+
+  /// Pure helper to compute personalized calorie & macro targets from [profile].
+  static Map<String, double> computePersonalizedGoals(UserProfile profile) {
+    final double weight =
+        (profile.weightKg != null && profile.weightKg! > 20) ? profile.weightKg! : 65.0;
+    final int feet = profile.heightFeet ?? 5;
+    final int inches = profile.heightInches ?? 6;
+    final double heightCm = ((feet * 12) + inches) * 2.54;
+
+    // Neutral Mifflin-St Jeor estimate with light-moderate activity factor (1.45)
+    final double bmr = (10.0 * weight) + (6.25 * heightCm) - (5.0 * 28.0) - 78.0;
+    double targetCalories = bmr * 1.45;
+
+    final String goalStr = (profile.goal ?? '').toUpperCase();
+    if (goalStr.contains('LOSS') || goalStr.contains('LOSE') || goalStr.contains('CUT')) {
+      targetCalories -= 450.0;
+    } else if (goalStr.contains('GAIN') || goalStr.contains('MUSCLE') || goalStr.contains('BULK')) {
+      targetCalories += 350.0;
+    }
+    targetCalories = targetCalories.clamp(1200.0, 4000.0).roundToDouble();
+
+    final double proteinPerKg = goalStr.contains('MUSCLE') || goalStr.contains('GAIN')
+        ? 1.6
+        : (goalStr.contains('LOSS') || goalStr.contains('LOSE') ? 1.4 : 1.2);
+    final double protein = (weight * proteinPerKg).clamp(50.0, 250.0).roundToDouble();
+    final double fat = ((targetCalories * 0.28) / 9.0).clamp(35.0, 140.0).roundToDouble();
+    final double remainingCals = targetCalories - (protein * 4.0) - (fat * 9.0);
+    final double carbs = (remainingCals / 4.0).clamp(80.0, 500.0).roundToDouble();
+    final double waterGoal = (((weight * 35.0) / 250.0).round() * 250.0).clamp(1750.0, 4000.0);
+
+    return {
+      'calories': targetCalories,
+      'protein': protein,
+      'carbs': carbs,
+      'fat': fat,
+      'waterMl': waterGoal,
+    };
+  }
+
+  /// Auto-calculates daily calorie & macro goals from [profile] unless user set custom goals.
+  Future<void> applyPersonalizedGoalsFromProfile(
+    UserProfile profile, {
+    bool forceRecalculate = false,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final isCustom = prefs.getBool('user_goal_custom') ?? false;
+      final goals = computePersonalizedGoals(profile);
+
+      _waterGoalMl = goals['waterMl']!.round();
+      await prefs.setInt('user_goal_water_ml', _waterGoalMl);
+
+      if (isCustom && !forceRecalculate) {
+        notifyListeners();
+        return;
+      }
+
+      await updateNutrientGoals(
+        calories: goals['calories'],
+        protein: goals['protein'],
+        carbs: goals['carbs'],
+        fat: goals['fat'],
+        isCustom: false,
+      );
+    } catch (e) {
+      debugPrint("Failed to apply personalized goals: $e");
+    }
+  }
+
+  final Map<String, int> _waterMlByDate = {};
+  int _waterGoalMl = 2500;
+  int get waterMl => _waterMlByDate[_formatDateKey(_selectedDate)] ?? 0;
+  int get waterGoalMl => _waterGoalMl;
+
+  Future<void> loadWaterForDate(DateTime date) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = _formatDateKey(date);
+      _waterGoalMl = prefs.getInt('user_goal_water_ml') ?? 2500;
+      _waterMlByDate[key] = prefs.getInt('water_intake_$key') ?? 0;
+      notifyListeners();
+    } catch (e) {
+      debugPrint("Failed to load water intake: $e");
+    }
+  }
+
+  Future<void> addWater(int deltaMl) async {
+    try {
+      final key = _formatDateKey(_selectedDate);
+      final current = _waterMlByDate[key] ?? 0;
+      final next = (current + deltaMl).clamp(0, 10000);
+      _waterMlByDate[key] = next;
+      notifyListeners();
+
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt('water_intake_$key', next);
+    } catch (e) {
+      debugPrint("Failed to save water intake: $e");
+    }
   }
 
   Future<bool> deleteIntake(int dailyIntakeId) async {
@@ -402,6 +506,7 @@ class DailyIntakeViewModel extends BaseViewModel {
 
     _selectedDate = newDate;
     final String key = _formatDateKey(newDate);
+    loadWaterForDate(newDate);
 
     if (!_isCacheLoaded) {
       logger.d("Cache not loaded yet, awaiting loadCacheFromDevice()...");

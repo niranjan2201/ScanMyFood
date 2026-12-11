@@ -7,7 +7,9 @@ import 'package:read_the_label/views/widgets/daily_intake/date_section_widget.da
 import 'package:read_the_label/views/widgets/daily_intake/food_history_card.dart';
 import 'package:read_the_label/views/widgets/daily_intake/calorie_card.dart';
 import 'package:read_the_label/views/widgets/daily_intake/macronutrient_indicator_card.dart';
+import 'package:read_the_label/views/widgets/daily_intake/micronutrient_highlights_card.dart';
 import 'package:read_the_label/views/widgets/daily_intake/user_switch_card.dart';
+import 'package:read_the_label/views/widgets/daily_intake/water_tracker_card.dart';
 import 'package:read_the_label/views/widgets/daily_intake/weekly_monthly_trend_card.dart';
 
 import 'package:read_the_label/theme/app_colors.dart';
@@ -240,6 +242,8 @@ class _DailyIntakeContent extends StatelessWidget {
           DateSectionWidget(),
           CalorieCard(),
           MacronutrientsIndicatorCard(),
+          WaterTrackerCard(),
+          MicronutrientHighlightsCard(),
           WeeklyMonthlyTrendCard(),
           FoodHistoryCard(),
         ],

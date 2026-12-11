@@ -31,11 +31,15 @@ class _HomePageState extends State<HomePage> {
     _initialPage = initialIndex.toDouble();
     _pageController = PageController(initialPage: initialIndex);
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<UserViewModel>().fetchUserProfile(
-        context.read<UserRepository>(),
-      );
-      context.read<DailyIntakeViewModel>().updateSelectedDate(DateTime.now());
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final userVm = context.read<UserViewModel>();
+      final intakeVm = context.read<DailyIntakeViewModel>();
+      await userVm.fetchUserProfile(context.read<UserRepository>());
+      if (userVm.userProfile != null) {
+        await intakeVm.applyPersonalizedGoalsFromProfile(userVm.userProfile!);
+      }
+      await intakeVm.loadWaterForDate(DateTime.now());
+      intakeVm.updateSelectedDate(DateTime.now());
     });
   }
 

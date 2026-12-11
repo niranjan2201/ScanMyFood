@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:read_the_label/theme/app_colors.dart';
 import 'package:read_the_label/theme/app_text_styles.dart';
 import 'package:read_the_label/viewmodels/daily_intake_view_model.dart';
+import 'package:read_the_label/viewmodels/user_view_model.dart';
 
 class EditNutrientGoalsSheet extends StatefulWidget {
   const EditNutrientGoalsSheet({super.key});
@@ -146,19 +147,27 @@ class _EditNutrientGoalsSheetState extends State<EditNutrientGoalsSheet> {
 
   void _resetDefaults() async {
     final vm = context.read<DailyIntakeViewModel>();
-    await vm.resetNutrientGoalsToDefaults();
-    _calorieController.text = '2000';
-    _proteinController.text = '50';
-    _carbsController.text = '275';
-    _fatController.text = '78';
+    final profile = context.read<UserViewModel>().userProfile;
+    String msg;
+    if (profile != null) {
+      await vm.applyPersonalizedGoalsFromProfile(profile, forceRecalculate: true);
+      msg = 'Goals synced to your profile (${vm.calorieGoal.round()} kcal, ${vm.proteinGoal.round()}g protein)';
+    } else {
+      await vm.resetNutrientGoalsToDefaults();
+      msg = 'Goals reset to defaults (2000 kcal, 50g protein, 275g carbs, 78g fat)';
+    }
+    _calorieController.text = vm.calorieGoal.toInt().toString();
+    _proteinController.text = vm.proteinGoal.toInt().toString();
+    _carbsController.text = vm.carbsGoal.toInt().toString();
+    _fatController.text = vm.fatGoal.toInt().toString();
 
     if (mounted) {
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Goals reset to defaults (2000 kcal, 50g protein, 275g carbs, 78g fat)'),
+        SnackBar(
+          content: Text(msg),
           backgroundColor: AppColors.saturatedOrange,
-          duration: Duration(seconds: 2),
+          duration: const Duration(seconds: 2),
         ),
       );
     }

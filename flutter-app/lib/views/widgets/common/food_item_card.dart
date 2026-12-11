@@ -5,6 +5,7 @@ import 'package:read_the_label/theme/app_colors.dart';
 import 'package:read_the_label/theme/app_text_styles.dart';
 import 'package:read_the_label/utils/nutrient_utils.dart';
 import 'package:read_the_label/viewmodels/description_analysis_view_model.dart';
+import 'package:read_the_label/views/widgets/common/data_source_badge.dart';
 import 'package:read_the_label/views/widgets/common/edit_food_item_sheet.dart';
 import 'package:read_the_label/views/widgets/common/food_nutreint_tile.dart';
 import 'package:read_the_label/models/food_item.dart';
@@ -52,14 +53,27 @@ class FoodItemCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Flexible(
-                    child: Text(
-                      item.name,
-                      style: AppTextStyles.withColor(
-                        AppTextStyles.heading2,
-                        isDynamic ? Colors.white.withValues(alpha: 0.95) : AppColors.primaryBlack,
-                      ),
-                      overflow: TextOverflow.visible,
-                      softWrap: true,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          item.name,
+                          style: AppTextStyles.withColor(
+                            AppTextStyles.heading2,
+                            isDynamic ? Colors.white.withValues(alpha: 0.95) : AppColors.primaryBlack,
+                          ),
+                          overflow: TextOverflow.visible,
+                          softWrap: true,
+                        ),
+                        if (item.dataSource != null || item.uncertaintyFlag) ...[
+                          const SizedBox(height: 6),
+                          DataSourceBadge(
+                            dataSource: item.dataSource,
+                            uncertaintyFlag: item.uncertaintyFlag,
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                   Row(
