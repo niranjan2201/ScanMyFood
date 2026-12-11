@@ -12,6 +12,9 @@ import java.util.List;
 public interface HealthConditionMapper {
     List<HealthCondition> findAll();
 
+    @Insert("INSERT INTO health_conditions (name, description) VALUES (#{name}, 'Custom user condition') ON CONFLICT (name) DO NOTHING")
+    void insertConditionIfAbsent(@Param("name") String name);
+
     @Insert("INSERT INTO user_health_conditions (user_id, condition_name, date_added, status, severity) " +
             "VALUES (#{user.userId}, #{condition.name}, #{dateAdded}, #{status}, #{severity})")
     void insertUserCondition(UserHealthCondition userHealthCondition);

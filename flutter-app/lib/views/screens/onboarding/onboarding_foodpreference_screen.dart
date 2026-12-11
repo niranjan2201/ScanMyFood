@@ -132,7 +132,7 @@ class _OnboardingFoodpreferenceScreenState
                                 Expanded(
                                   child: ChoiceCard(
                                     title: "Veg",
-                                    iconPath: "assets/icons/veg_icon.png",
+                                    emoji: "🥗",
                                     accentColor: AppColors.secondaryGreen,
                                     isSelected: onboardingViewModel
                                             .getDietaryPreferenceIndex() ==
@@ -146,7 +146,7 @@ class _OnboardingFoodpreferenceScreenState
                                 Expanded(
                                   child: ChoiceCard(
                                     title: "Non-Veg",
-                                    iconPath: "assets/icons/non_veg_icon.png",
+                                    emoji: "🍗",
                                     accentColor: AppColors.secondaryRed,
                                     isSelected: onboardingViewModel
                                             .getDietaryPreferenceIndex() ==
@@ -160,7 +160,7 @@ class _OnboardingFoodpreferenceScreenState
                                 Expanded(
                                   child: ChoiceCard(
                                     title: "Vegan",
-                                    iconPath: "assets/icons/vegan_icon.png",
+                                    emoji: "🌱",
                                     accentColor: AppColors.secondaryGreen,
                                     isSelected: onboardingViewModel
                                             .getDietaryPreferenceIndex() ==

@@ -24,6 +24,10 @@ public class FoodNutrientProfile {
     private double sugarPer100g;
     private double sodiumPer100g;
     private double ironPer100g;
+    private double calciumPer100g;
+    private double potassiumPer100g;
+    private double vitaminCPer100g;
+    private double vitaminDPer100g;
     
     private String dataSource; // "IFCT_2017", "USDA_FDC", "OPEN_FOOD_FACTS", "KATORI", "PACKAGED_LABEL", "ESTIMATED_BASELINE"
     private String sourceRecordId;

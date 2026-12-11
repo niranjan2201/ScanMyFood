@@ -137,11 +137,10 @@ class SettingsView extends StatelessWidget {
     if (confirm == true) {
       // Perform sign out
       await authService.signOut();
-      
-      // Navigation back happens automatically because of StreamProvider in main.dart
-      // but we need to pop the settings screen if it's still there
+
+      // Clear navigation stack back to AuthWrapper so OnboardingGetstartedScreen shows immediately
       if (context.mounted) {
-        Navigator.of(context).pop();
+        Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
       }
     }
   }

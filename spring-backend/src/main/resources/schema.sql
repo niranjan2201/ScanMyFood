@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS users (
     display_name            VARCHAR(255),
     is_onboarding_complete  BOOLEAN NOT NULL DEFAULT FALSE,
     dietary_preference      VARCHAR(50),
-    country                 VARCHAR(10),
+    country                 VARCHAR(100),
     height_feet             INTEGER,
     height_inches           INTEGER,
     weight_kg               DOUBLE PRECISION,
@@ -21,6 +21,9 @@ CREATE TABLE IF NOT EXISTS users (
     created_at              TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at              TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Ensure existing users.country column supports full country names (e.g. "United Kingdom")
+ALTER TABLE users ALTER COLUMN country TYPE VARCHAR(100);
 
 -- ----------------------------------------------------------------
 -- health_conditions  (reference / seed data table)
@@ -33,6 +36,19 @@ CREATE TABLE IF NOT EXISTS health_conditions (
     ingredients_to_limit    TEXT[],
     dietary_tags_to_limit   TEXT[]
 );
+
+INSERT INTO health_conditions (name, description, nutrients_to_limit, nutrients_to_increase, ingredients_to_limit, dietary_tags_to_limit) VALUES
+('Diabetes', 'Manage blood glucose and refined sugar spikes', ARRAY['total_sugars', 'total_carbohydrate'], ARRAY['dietary_fiber', 'protein', 'vitamin_d'], ARRAY['added_sugar', 'refined_flour'], ARRAY['high_glycemic']),
+('Hypertension', 'Support healthy blood pressure with lower sodium and higher potassium', ARRAY['sodium', 'saturated_fat'], ARRAY['potassium', 'dietary_fiber'], ARRAY['table_salt'], ARRAY['high_sodium']),
+('Anemia', 'Boost iron and vitamin C absorption for healthy hemoglobin levels', ARRAY[]::TEXT[], ARRAY['iron', 'vitamin_c'], ARRAY[]::TEXT[], ARRAY[]::TEXT[]),
+('PCOS', 'Support insulin sensitivity and hormonal balance', ARRAY['total_sugars', 'saturated_fat'], ARRAY['dietary_fiber', 'protein', 'vitamin_d', 'calcium'], ARRAY['added_sugar'], ARRAY['refined_carbs']),
+('High Cholesterol', 'Limit saturated/trans fats and increase soluble fiber', ARRAY['saturated_fat', 'trans_fat', 'cholesterol'], ARRAY['dietary_fiber', 'potassium'], ARRAY['hydrogenated_oil'], ARRAY['fried_foods']),
+('Thyroid', 'Support metabolic health with balanced protein and micronutrients', ARRAY['total_sugars'], ARRAY['protein', 'calcium', 'iron', 'vitamin_d'], ARRAY[]::TEXT[], ARRAY[]::TEXT[]),
+('Osteoporosis', 'Strengthen bone density with calcium and vitamin D', ARRAY['sodium'], ARRAY['calcium', 'vitamin_d', 'protein'], ARRAY[]::TEXT[], ARRAY[]::TEXT[]),
+('Heart Disease', 'Protect cardiovascular health with low sodium and healthy fats', ARRAY['sodium', 'saturated_fat', 'trans_fat'], ARRAY['potassium', 'dietary_fiber'], ARRAY['trans_fat'], ARRAY['processed_meat']),
+('Fatty Liver', 'Reduce added sugars and saturated fat while increasing fiber', ARRAY['total_sugars', 'saturated_fat'], ARRAY['dietary_fiber', 'protein'], ARRAY['high_fructose_corn_syrup'], ARRAY['deep_fried']),
+('Kidney Health', 'Monitor sodium and protein balance', ARRAY['sodium'], ARRAY['vitamin_c'], ARRAY[]::TEXT[], ARRAY['ultra_processed'])
+ON CONFLICT (name) DO NOTHING;
 
 -- ----------------------------------------------------------------
 -- user_health_conditions  (join table)

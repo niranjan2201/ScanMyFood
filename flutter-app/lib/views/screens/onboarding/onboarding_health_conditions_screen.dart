@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:read_the_label/main.dart';
+import 'package:read_the_label/models/health_condition.dart';
 import 'package:read_the_label/repositories/user_repository.dart';
 import 'package:read_the_label/services/auth_service.dart';
 import 'package:read_the_label/theme/app_colors.dart';
@@ -21,11 +22,29 @@ class OnboardingHealthConditionsScreen extends StatefulWidget {
 class _OnboardingHealthConditionsScreenState
     extends State<OnboardingHealthConditionsScreen> {
   bool _isSaving = false;
+  final TextEditingController _customConditionController =
+      TextEditingController();
+
+  static final List<HealthCondition> _fallbackConditions = [
+    HealthCondition(name: 'Diabetes', description: 'Manage blood glucose and refined sugar spikes'),
+    HealthCondition(name: 'Hypertension', description: 'Support healthy blood pressure with lower sodium'),
+    HealthCondition(name: 'Anemia', description: 'Boost iron and vitamin C absorption'),
+    HealthCondition(name: 'PCOS', description: 'Support insulin sensitivity and hormonal balance'),
+    HealthCondition(name: 'High Cholesterol', description: 'Limit saturated/trans fats and boost fiber'),
+    HealthCondition(name: 'Thyroid', description: 'Support metabolic and micronutrient balance'),
+    HealthCondition(name: 'Osteoporosis', description: 'Strengthen bone density with calcium and vitamin D'),
+  ];
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _fetchConditions());
+  }
+
+  @override
+  void dispose() {
+    _customConditionController.dispose();
+    super.dispose();
   }
 
   Future<void> _fetchConditions() async {
@@ -35,12 +54,36 @@ class _OnboardingHealthConditionsScreenState
     viewModel.setLoadingConditions(true);
     try {
       final conditions = await userRepo.getHealthConditions();
-      viewModel.setAvailableConditions(conditions);
+      viewModel.setAvailableConditions(
+        conditions.isNotEmpty ? conditions : List.of(_fallbackConditions),
+      );
     } catch (e) {
       logger.e("Error fetching health conditions: $e");
+      if (viewModel.availableConditions.isEmpty) {
+        viewModel.setAvailableConditions(List.of(_fallbackConditions));
+      }
     } finally {
       viewModel.setLoadingConditions(false);
     }
+  }
+
+  void _addCustomCondition(OnboardingViewModel vm) {
+    final text = _customConditionController.text.trim();
+    if (text.isEmpty) return;
+
+    final exists = vm.availableConditions
+        .any((c) => c.name.toLowerCase() == text.toLowerCase());
+    if (!exists) {
+      final updated = [
+        HealthCondition(name: text, description: 'Custom condition'),
+        ...vm.availableConditions,
+      ];
+      vm.setAvailableConditions(updated);
+    }
+    if (!vm.selectedConditionNames.contains(text)) {
+      vm.toggleCondition(text);
+    }
+    _customConditionController.clear();
   }
 
   @override
@@ -118,10 +161,76 @@ class _OnboardingHealthConditionsScreenState
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
                     child: Text(
                       "Get personalized insights and warnings\ntailored to your conditions and eating habits.",
                       style: AppTextStyles.bodyMedium,
+                    ),
+                  ),
+
+                  // ── Custom condition input ────────────────────────────────
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _customConditionController,
+                            style: const TextStyle(color: AppColors.primaryWhite),
+                            onSubmitted: (_) => _addCustomCondition(vm),
+                            decoration: InputDecoration(
+                              hintText: 'Add your own condition (e.g. Asthma)',
+                              hintStyle: const TextStyle(
+                                color: AppColors.secondaryBlackTextColor,
+                                fontSize: 13,
+                              ),
+                              filled: true,
+                              fillColor: AppColors.cardBackground,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 12,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(
+                                  color: Colors.white.withValues(alpha: 0.1),
+                                ),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(
+                                  color: Colors.white.withValues(alpha: 0.1),
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: const BorderSide(
+                                  color: AppColors.secondaryGreen,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        ElevatedButton(
+                          onPressed: () => _addCustomCondition(vm),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.secondaryGreen,
+                            foregroundColor: AppColors.primaryBlack,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 14,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: const Text(
+                            'Add',
+                            style: TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
 

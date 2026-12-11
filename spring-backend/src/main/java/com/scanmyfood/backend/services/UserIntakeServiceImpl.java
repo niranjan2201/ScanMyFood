@@ -376,6 +376,11 @@ public class UserIntakeServiceImpl implements UserIntakeService {
                     record.setDietaryFiberValue(round(record.getDietaryFiberValue() + safeDouble(safeGetNutrientValue(itemNutrientMap, DIETARY_FIBER))));
                     record.setTotalSugarsValue(round(record.getTotalSugarsValue() + safeDouble(safeGetNutrientValue(itemNutrientMap, TOTAL_SUGARS))));
                     record.setSodiumValue(round(record.getSodiumValue() + safeDouble(safeGetNutrientValue(itemNutrientMap, SODIUM))));
+                    record.setIronValue(round(record.getIronValue() + safeDouble(safeGetNutrientValue(itemNutrientMap, IRON))));
+                    record.setCalciumValue(round(record.getCalciumValue() + safeDouble(safeGetNutrientValue(itemNutrientMap, CALCIUM))));
+                    record.setPotassiumValue(round(record.getPotassiumValue() + safeDouble(safeGetNutrientValue(itemNutrientMap, POTASSIUM))));
+                    record.setVitaminCValue(round(record.getVitaminCValue() + safeDouble(safeGetNutrientValue(itemNutrientMap, VITAMIN_C))));
+                    record.setVitaminDValue(round(record.getVitaminDValue() + safeDouble(safeGetNutrientValue(itemNutrientMap, VITAMIN_D))));
                 }
                 record.setFoodItems(foodItems);
             }
@@ -482,6 +487,7 @@ public class UserIntakeServiceImpl implements UserIntakeService {
         nutrients.add(new FoodNutrient(DIETARY_FIBER, new Quantity(round(safeDouble(itemRecord.getDietaryFiberValuePer100g()) * factor), safeUnit(itemRecord.getDietaryFiberUnit(), "g"))));
         nutrients.add(new FoodNutrient(TOTAL_SUGARS, new Quantity(round(safeDouble(itemRecord.getTotalSugarsValuePer100g()) * factor), safeUnit(itemRecord.getTotalSugarsUnit(), "g"))));
         nutrients.add(new FoodNutrient(SODIUM, new Quantity(round(safeDouble(itemRecord.getSodiumValuePer100g()) * factor), safeUnit(itemRecord.getSodiumUnit(), "mg"))));
+        nutrients.add(new FoodNutrient(IRON, new Quantity(round(safeDouble(itemRecord.getIronValuePer100g()) * factor), safeUnit(itemRecord.getIronUnit(), "mg"))));
 
         foodItem.setNutrients(nutrients);
         return foodItem;
@@ -536,6 +542,8 @@ public class UserIntakeServiceImpl implements UserIntakeService {
         double totalIron = 0;
         double totalPotassium = 0;
         double totalCalcium = 0;
+        double totalVitaminC = 0;
+        double totalVitaminD = 0;
 
         for (DailyIntakeRecord record : records) {
             totalCalories += safeDouble(record.getCaloriesValue());
@@ -548,6 +556,8 @@ public class UserIntakeServiceImpl implements UserIntakeService {
             totalIron += safeDouble(record.getIronValue());
             totalPotassium += safeDouble(record.getPotassiumValue());
             totalCalcium += safeDouble(record.getCalciumValue());
+            totalVitaminC += safeDouble(record.getVitaminCValue());
+            totalVitaminD += safeDouble(record.getVitaminDValue());
         }
 
         String caloriesUnit = records.get(0).getCaloriesUnit() != null ? records.get(0).getCaloriesUnit() : "kcal";
@@ -571,6 +581,8 @@ public class UserIntakeServiceImpl implements UserIntakeService {
         totalNutrients.add(new FoodNutrient(IRON, new Quantity(round(totalIron), ironUnit)));
         totalNutrients.add(new FoodNutrient(POTASSIUM, new Quantity(round(totalPotassium), potassiumUnit)));
         totalNutrients.add(new FoodNutrient(CALCIUM, new Quantity(round(totalCalcium), calciumUnit)));
+        totalNutrients.add(new FoodNutrient(VITAMIN_C, new Quantity(round(totalVitaminC), "mg")));
+        totalNutrients.add(new FoodNutrient(VITAMIN_D, new Quantity(round(totalVitaminD), "mcg")));
     }
 
     private double safeDouble(Double val) {

@@ -380,7 +380,12 @@ public class VertexAiServiceImpl implements AiService {
                       {"name": "total_fat", "quantity": {"value": 0, "unit": "g"}},
                       {"name": "dietary_fiber", "quantity": {"value": 0, "unit": "g"}},
                       {"name": "total_sugars", "quantity": {"value": 0, "unit": "g"}},
-                      {"name": "sodium", "quantity": {"value": 0, "unit": "mg"}}
+                      {"name": "sodium", "quantity": {"value": 0, "unit": "mg"}},
+                      {"name": "iron", "quantity": {"value": 0, "unit": "mg"}},
+                      {"name": "calcium", "quantity": {"value": 0, "unit": "mg"}},
+                      {"name": "potassium", "quantity": {"value": 0, "unit": "mg"}},
+                      {"name": "vitamin_c", "quantity": {"value": 0, "unit": "mg"}},
+                      {"name": "vitamin_d", "quantity": {"value": 0, "unit": "mcg"}}
                     ]
                   }
                 ]
@@ -447,7 +452,12 @@ public class VertexAiServiceImpl implements AiService {
                   {"name": "total_fat", "quantity": {"value": 0, "unit": "g"}},
                   {"name": "dietary_fiber", "quantity": {"value": 0, "unit": "g"}},
                   {"name": "total_sugars", "quantity": {"value": 0, "unit": "g"}},
-                  {"name": "sodium", "quantity": {"value": 0, "unit": "mg"}}
+                  {"name": "sodium", "quantity": {"value": 0, "unit": "mg"}},
+                  {"name": "iron", "quantity": {"value": 0, "unit": "mg"}},
+                  {"name": "calcium", "quantity": {"value": 0, "unit": "mg"}},
+                  {"name": "potassium", "quantity": {"value": 0, "unit": "mg"}},
+                  {"name": "vitamin_c", "quantity": {"value": 0, "unit": "mg"}},
+                  {"name": "vitamin_d", "quantity": {"value": 0, "unit": "mcg"}}
                 ]
               }
             ]

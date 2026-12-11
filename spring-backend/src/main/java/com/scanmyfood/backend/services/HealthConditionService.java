@@ -57,7 +57,13 @@ public class HealthConditionService {
         healthConditionMapper.deleteUserConditions(user.getUserId());
 
         if (conditionNames != null && !conditionNames.isEmpty()) {
-            for (String conditionName : conditionNames) {
+            for (String rawName : conditionNames) {
+                if (rawName == null || rawName.trim().isEmpty()) {
+                    continue;
+                }
+                String conditionName = rawName.trim();
+                healthConditionMapper.insertConditionIfAbsent(conditionName);
+
                 UserHealthCondition uhc = new UserHealthCondition();
                 uhc.setUser(user);
                 HealthCondition hc = new HealthCondition();

@@ -241,6 +241,11 @@ public class NutritionCalculationServiceImpl implements NutritionCalculationServ
         double fiber = round(profile.getFiberPer100g() * factor);
         double sugar = round(profile.getSugarPer100g() * factor);
         double sodium = round(profile.getSodiumPer100g() * factor);
+        double iron = round(profile.getIronPer100g() * factor);
+        double calcium = round(profile.getCalciumPer100g() * factor);
+        double potassium = round(profile.getPotassiumPer100g() * factor);
+        double vitaminC = round(profile.getVitaminCPer100g() * factor);
+        double vitaminD = round(profile.getVitaminDPer100g() * factor);
 
         validateAtwaterEnergyConsistency(calories, protein, carbs, fat, fiber);
 
@@ -252,6 +257,19 @@ public class NutritionCalculationServiceImpl implements NutritionCalculationServ
         list.add(new FoodNutrient(NutrientConstants.DIETARY_FIBER, new Quantity(fiber, "g")));
         list.add(new FoodNutrient(NutrientConstants.TOTAL_SUGARS, new Quantity(sugar, "g")));
         list.add(new FoodNutrient(NutrientConstants.SODIUM, new Quantity(sodium, "mg")));
+        list.add(new FoodNutrient(NutrientConstants.IRON, new Quantity(iron, "mg")));
+        if (calcium > 0) {
+            list.add(new FoodNutrient(NutrientConstants.CALCIUM, new Quantity(calcium, "mg")));
+        }
+        if (potassium > 0) {
+            list.add(new FoodNutrient(NutrientConstants.POTASSIUM, new Quantity(potassium, "mg")));
+        }
+        if (vitaminC > 0) {
+            list.add(new FoodNutrient(NutrientConstants.VITAMIN_C, new Quantity(vitaminC, "mg")));
+        }
+        if (vitaminD > 0) {
+            list.add(new FoodNutrient(NutrientConstants.VITAMIN_D, new Quantity(vitaminD, "mcg")));
+        }
         return list;
     }
 
@@ -654,6 +672,7 @@ public class NutritionCalculationServiceImpl implements NutritionCalculationServ
         }
 
         double calories = 0.0, protein = 0.0, carbs = 0.0, fat = 0.0, fiber = 0.0, sugar = 0.0, sodium = 0.0;
+        double iron = 0.0, calcium = 0.0, potassium = 0.0, vitaminC = 0.0, vitaminD = 0.0;
         for (FoodNutrient fn : sourceList) {
             if (fn == null || fn.getName() == null || fn.getQuantity() == null || fn.getQuantity().getValue() == null) {
                 continue;
@@ -691,6 +710,21 @@ public class NutritionCalculationServiceImpl implements NutritionCalculationServ
                 case "sodium":
                     sodium = val;
                     break;
+                case "iron":
+                    iron = val;
+                    break;
+                case "calcium":
+                    calcium = val;
+                    break;
+                case "potassium":
+                    potassium = val;
+                    break;
+                case "vitamin_c":
+                    vitaminC = val;
+                    break;
+                case "vitamin_d":
+                    vitaminD = val;
+                    break;
                 default:
                     break;
             }
@@ -715,6 +749,11 @@ public class NutritionCalculationServiceImpl implements NutritionCalculationServ
                 .fiberPer100g(round(fiber))
                 .sugarPer100g(round(sugar))
                 .sodiumPer100g(round(sodium))
+                .ironPer100g(round(iron))
+                .calciumPer100g(round(calcium))
+                .potassiumPer100g(round(potassium))
+                .vitaminCPer100g(round(vitaminC))
+                .vitaminDPer100g(round(vitaminD))
                 .dataSource("AI_ESTIMATE")
                 .verified(false)
                 .estimated(true)

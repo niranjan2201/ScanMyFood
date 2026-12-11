@@ -5,7 +5,8 @@ import 'package:read_the_label/theme/app_text_styles.dart';
 
 class ChoiceCard extends StatefulWidget {
   final String title;
-  final String iconPath;
+  final String? iconPath;
+  final String? emoji;
   final bool isSelected;
   final Color accentColor;
   final VoidCallback onTap;
@@ -13,7 +14,8 @@ class ChoiceCard extends StatefulWidget {
   const ChoiceCard({
     super.key,
     required this.title,
-    required this.iconPath,
+    this.iconPath,
+    this.emoji,
     required this.isSelected,
     required this.accentColor,
     required this.onTap,
@@ -76,13 +78,31 @@ class _ChoiceCardState extends State<ChoiceCard>
               mainAxisAlignment: MainAxisAlignment.center,
               spacing: 4,
               children: [
-                // Icon
+                // Icon or Emoji
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.all(8.0),
-                    child: Image.asset(
-                      widget.iconPath,
-                      fit: BoxFit.contain,
+                    child: Center(
+                      child: widget.emoji != null
+                          ? Text(
+                              widget.emoji!,
+                              style: const TextStyle(fontSize: 34),
+                            )
+                          : (widget.iconPath != null
+                              ? Image.asset(
+                                  widget.iconPath!,
+                                  fit: BoxFit.contain,
+                                  errorBuilder: (_, __, ___) => Icon(
+                                    Icons.restaurant_rounded,
+                                    color: widget.accentColor,
+                                    size: 32,
+                                  ),
+                                )
+                              : Icon(
+                                  Icons.restaurant_rounded,
+                                  color: widget.accentColor,
+                                  size: 32,
+                                )),
                     ),
                   ),
                 ),
