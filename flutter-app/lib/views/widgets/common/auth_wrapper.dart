@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:read_the_label/main.dart';
 import 'package:read_the_label/repositories/user_repository.dart';
+import 'package:read_the_label/services/auth_service.dart';
 import 'package:read_the_label/views/screens/home/home_page.dart';
 import 'package:read_the_label/views/screens/onboarding/onboarding_foodpreference_screen.dart';
 import 'package:read_the_label/views/screens/onboarding/onboarding_getstarted_screen.dart';
@@ -18,6 +19,15 @@ class AuthWrapper extends StatefulWidget {
 class _AuthWrapperState extends State<AuthWrapper> {
   Future<Widget>? _nextScreenFuture;
   String? _lastUid;
+  late final Stream<User?> _authStream;
+  late final Future<User?> _restoreFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _authStream = FirebaseAuth.instance.authStateChanges();
+    _restoreFuture = context.read<AuthService>().restoreSessionIfNeeded();
+  }
 
   @override
   void didChangeDependencies() {
@@ -78,14 +88,11 @@ class _AuthWrapperState extends State<AuthWrapper> {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<User?>(
-      stream: FirebaseAuth.instance.authStateChanges(),
-      initialData: FirebaseAuth.instance.currentUser,
-      builder: (context, authSnapshot) {
-        final user = authSnapshot.data ?? FirebaseAuth.instance.currentUser;
-
-        if (user == null &&
-            authSnapshot.connectionState == ConnectionState.waiting) {
+    return FutureBuilder<User?>(
+      future: _restoreFuture,
+      builder: (context, restoreSnapshot) {
+        if (restoreSnapshot.connectionState == ConnectionState.waiting &&
+            FirebaseAuth.instance.currentUser == null) {
           return const Scaffold(
             backgroundColor: AppColors.primaryBlack,
             body: Center(
@@ -96,16 +103,14 @@ class _AuthWrapperState extends State<AuthWrapper> {
           );
         }
 
-        _syncUserFuture(user);
+        return StreamBuilder<User?>(
+          stream: _authStream,
+          initialData: restoreSnapshot.data ?? FirebaseAuth.instance.currentUser,
+          builder: (context, authSnapshot) {
+            final user = authSnapshot.data ?? FirebaseAuth.instance.currentUser;
 
-        if (user == null) {
-          return const OnboardingGetstartedScreen();
-        }
-
-        return FutureBuilder<Widget>(
-          future: _nextScreenFuture,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
+            if (user == null &&
+                authSnapshot.connectionState == ConnectionState.waiting) {
               return const Scaffold(
                 backgroundColor: AppColors.primaryBlack,
                 body: Center(
@@ -116,12 +121,34 @@ class _AuthWrapperState extends State<AuthWrapper> {
               );
             }
 
-            if (snapshot.hasError) {
-              logger.e("AuthWrapper: Snapshot error: ${snapshot.error}");
-              return const HomePage(); // Fallback
+            _syncUserFuture(user);
+
+            if (user == null) {
+              return const OnboardingGetstartedScreen();
             }
 
-            return snapshot.data ?? const HomePage();
+            return FutureBuilder<Widget>(
+              future: _nextScreenFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Scaffold(
+                    backgroundColor: AppColors.primaryBlack,
+                    body: Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.secondaryGreen,
+                      ),
+                    ),
+                  );
+                }
+
+                if (snapshot.hasError) {
+                  logger.e("AuthWrapper: Snapshot error: ${snapshot.error}");
+                  return const HomePage(); // Fallback
+                }
+
+                return snapshot.data ?? const HomePage();
+              },
+            );
           },
         );
       },

@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:read_the_label/main.dart';
 import 'package:read_the_label/models/auth_result.dart';
@@ -20,6 +21,60 @@ class AuthService {
 
   /// Gets the currently authenticated user, or null if signed out.
   User? get currentUser => _auth.currentUser;
+
+  Future<void> _markLoggedIn(String provider) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('is_logged_in', true);
+      await prefs.setString('last_auth_provider', provider);
+    } catch (_) {}
+  }
+
+  Future<void> _clearLoggedIn() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('is_logged_in', false);
+      await prefs.remove('last_auth_provider');
+    } catch (_) {}
+  }
+
+  /// Restores a previously signed-in Firebase session on cold start if needed.
+  Future<User?> restoreSessionIfNeeded() async {
+    if (_auth.currentUser != null) return _auth.currentUser;
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final wasLoggedIn = prefs.getBool('is_logged_in') ?? false;
+      if (!wasLoggedIn) return null;
+
+      // Wait briefly for Firebase Auth native persistence to finish hydrating
+      try {
+        final restored = await _auth
+            .authStateChanges()
+            .firstWhere((u) => u != null)
+            .timeout(const Duration(seconds: 2));
+        if (restored != null) return restored;
+      } catch (_) {}
+
+      // Fallback for Google Sign-In if native Firebase cache didn't emit in time
+      final provider = prefs.getString('last_auth_provider');
+      if (provider == 'google') {
+        final googleUser = await _googleSignIn.signInSilently();
+        if (googleUser != null) {
+          final googleAuth = await googleUser.authentication;
+          final credential = GoogleAuthProvider.credential(
+            accessToken: googleAuth.accessToken,
+            idToken: googleAuth.idToken,
+          );
+          await _auth.signInWithCredential(credential);
+          return _auth.currentUser;
+        }
+      }
+    } catch (e) {
+      logger.w("AuthService: restoreSessionIfNeeded failed: $e");
+    }
+    return _auth.currentUser;
+  }
 
   /// Helper to generate a random nonce for Apple Sign-In.
   String _generateNonce([int length = 32]) {
@@ -56,6 +111,7 @@ class AuthService {
       );
 
       await _auth.signInWithCredential(credential);
+      await _markLoggedIn('google');
       logger.i("AuthService: Google Sign-In successful");
       return const AuthResult.success();
     } on FirebaseAuthException catch (e) {
@@ -91,6 +147,7 @@ class AuthService {
       );
 
       await _auth.signInWithCredential(credential);
+      await _markLoggedIn('apple');
       logger.i("AuthService: Apple Sign-In successful");
       return const AuthResult.success();
     } on SignInWithAppleAuthorizationException catch (e) {
@@ -125,6 +182,7 @@ class AuthService {
         email: email.trim(),
         password: password,
       );
+      await _markLoggedIn('email');
       logger.i("AuthService: Email Sign-In successful");
       return const AuthResult.success();
     } on FirebaseAuthException catch (e) {
@@ -147,6 +205,7 @@ class AuthService {
         email: email.trim(),
         password: password,
       );
+      await _markLoggedIn('email');
       logger.i("AuthService: Email Registration successful");
       return const AuthResult.success();
     } on FirebaseAuthException catch (e) {
@@ -229,6 +288,7 @@ class AuthService {
   Future<void> signOut() async {
     try {
       logger.i("AuthService: Signing out...");
+      await _clearLoggedIn();
       await _googleSignIn.signOut();
       await _auth.signOut();
       logger.i("AuthService: Signed out successfully");
