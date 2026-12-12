@@ -330,7 +330,7 @@ class DailyIntakeViewModel extends BaseViewModel {
 
   final Map<String, int> _waterMlByDate = {};
   int _waterGoalMl = 2500;
-  int get waterMl => _waterMlByDate[_formatDateKey(_selectedDate)] ?? 750;
+  int get waterMl => _waterMlByDate[_formatDateKey(_selectedDate)] ?? 0;
   int get waterGoalMl => _waterGoalMl;
 
   Future<void> loadWaterForDate(DateTime date) async {
@@ -338,7 +338,7 @@ class DailyIntakeViewModel extends BaseViewModel {
     try {
       final prefs = await SharedPreferences.getInstance();
       _waterGoalMl = prefs.getInt('user_goal_water_ml') ?? 2500;
-      _waterMlByDate[key] = prefs.getInt('water_intake_$key') ?? 750;
+      _waterMlByDate[key] = prefs.getInt('water_intake_$key') ?? 0;
       notifyListeners();
 
       final uid = authService.currentUser?.uid;
@@ -356,7 +356,7 @@ class DailyIntakeViewModel extends BaseViewModel {
   Future<void> addWater(int deltaMl) async {
     try {
       final key = _formatDateKey(_selectedDate);
-      final current = _waterMlByDate[key] ?? 750;
+      final current = _waterMlByDate[key] ?? 0;
       final next = (current + deltaMl).clamp(0, 10000);
       _waterMlByDate[key] = next;
       notifyListeners();

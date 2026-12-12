@@ -242,7 +242,7 @@ CREATE TABLE IF NOT EXISTS daily_water_intake (
     id          SERIAL PRIMARY KEY,
     user_id     VARCHAR(255) NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     intake_date DATE NOT NULL,
-    water_ml    INTEGER NOT NULL DEFAULT 750,
+    water_ml    INTEGER NOT NULL DEFAULT 0,
     updated_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (user_id, intake_date)
 );

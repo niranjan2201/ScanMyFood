@@ -236,7 +236,7 @@ class IntakeRepository implements IntakeRepositoryInterface {
     if (data is Map && data['waterMl'] != null) {
       return (data['waterMl'] as num).toInt();
     }
-    return 750;
+    return 0;
   }
 
   @override

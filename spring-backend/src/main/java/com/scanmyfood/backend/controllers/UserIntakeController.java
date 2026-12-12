@@ -145,7 +145,7 @@ public class UserIntakeController {
             @RequestParam("userId") String userId,
             @RequestParam("date") LocalDate date) {
         Integer waterMl = userIntakeMapper.fetchWaterIntake(userId, date);
-        int effective = waterMl != null ? waterMl : 750;
+        int effective = waterMl != null ? waterMl : 0;
         return ResponseEntity.ok(ApiResponse.success(
                 java.util.Map.of("userId", userId, "date", date.toString(), "waterMl", effective),
                 "WATER_FETCHED",
