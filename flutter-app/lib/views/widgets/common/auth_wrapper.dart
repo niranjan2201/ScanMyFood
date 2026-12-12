@@ -22,9 +22,9 @@ class _AuthWrapperState extends State<AuthWrapper> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final user = Provider.of<User?>(context) ?? FirebaseAuth.instance.currentUser;
+  }
 
-    // Only re-run the check if the user has changed
+  void _syncUserFuture(User? user) {
     if (user?.uid != _lastUid) {
       _lastUid = user?.uid;
       if (user != null) {
@@ -78,16 +78,14 @@ class _AuthWrapperState extends State<AuthWrapper> {
 
   @override
   Widget build(BuildContext context) {
-    final user = Provider.of<User?>(context) ?? FirebaseAuth.instance.currentUser;
+    return StreamBuilder<User?>(
+      stream: FirebaseAuth.instance.authStateChanges(),
+      initialData: FirebaseAuth.instance.currentUser,
+      builder: (context, authSnapshot) {
+        final user = authSnapshot.data ?? FirebaseAuth.instance.currentUser;
 
-    if (user == null) {
-      return const OnboardingGetstartedScreen();
-    }
-
-    return FutureBuilder<Widget>(
-      future: _nextScreenFuture,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
+        if (user == null &&
+            authSnapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(
             backgroundColor: AppColors.primaryBlack,
             body: Center(
@@ -98,12 +96,34 @@ class _AuthWrapperState extends State<AuthWrapper> {
           );
         }
 
-        if (snapshot.hasError) {
-          logger.e("AuthWrapper: Snapshot error: ${snapshot.error}");
-          return const HomePage(); // Fallback
+        _syncUserFuture(user);
+
+        if (user == null) {
+          return const OnboardingGetstartedScreen();
         }
 
-        return snapshot.data ?? const HomePage();
+        return FutureBuilder<Widget>(
+          future: _nextScreenFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Scaffold(
+                backgroundColor: AppColors.primaryBlack,
+                body: Center(
+                  child: CircularProgressIndicator(
+                    color: AppColors.secondaryGreen,
+                  ),
+                ),
+              );
+            }
+
+            if (snapshot.hasError) {
+              logger.e("AuthWrapper: Snapshot error: ${snapshot.error}");
+              return const HomePage(); // Fallback
+            }
+
+            return snapshot.data ?? const HomePage();
+          },
+        );
       },
     );
   }
