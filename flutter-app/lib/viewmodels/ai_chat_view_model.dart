@@ -50,6 +50,7 @@ class AiChatViewModel extends BaseViewModel {
 
   bool _isAgentRunning = false;
   String? _currentRunningLabel;
+  String? _activeUserId;
 
   StreamSubscription<AgentStepEvent>? _stepEventsSub;
 
@@ -123,12 +124,44 @@ class AiChatViewModel extends BaseViewModel {
     });
   }
 
+  void clearUserState() {
+    if (_currentSession != null) {
+      AiChatService.instance.clearSessionCache(_currentSession!.sessionId);
+    }
+    _activeUserId = null;
+    _sessions = [];
+    _currentSession = null;
+    _chatItems = [];
+    _activeSteps = [];
+    _isAgentRunning = false;
+    _currentRunningLabel = null;
+    notifyListeners();
+  }
+
   Future<void> loadSessions() async {
+    final uid = authService.currentUser?.uid;
+    if (uid != _activeUserId) {
+      if (_currentSession != null) {
+        AiChatService.instance.clearSessionCache(_currentSession!.sessionId);
+      }
+      _activeUserId = uid;
+      _sessions = [];
+      _currentSession = null;
+      _chatItems = [];
+      _activeSteps = [];
+    }
+
+    if (uid == null || uid.isEmpty) {
+      _isLoading = false;
+      notifyListeners();
+      return;
+    }
+
     _isLoading = true;
     notifyListeners();
 
     try {
-      _sessions = await LocalDatabaseService.instance.getSessions();
+      _sessions = await LocalDatabaseService.instance.getSessions(userId: uid);
     } catch (e) {
       setError('Failed to load chat history: $e');
     } finally {
@@ -138,9 +171,12 @@ class AiChatViewModel extends BaseViewModel {
   }
 
   Future<void> startNewSession({String? mealContext}) async {
+    final uid = authService.currentUser?.uid;
+    _activeUserId = uid;
     final sessionId = const Uuid().v4();
     final newSession = AiChatSession(
       sessionId: sessionId,
+      userId: uid,
       title: mealContext != null ? 'Meal Scan Context Chat' : 'New AI Chat',
       mealContext: mealContext,
       createdAt: DateTime.now(),
@@ -226,13 +262,31 @@ class AiChatViewModel extends BaseViewModel {
     }
   }
 
+  String _deriveTitleFromPrompt(String text) {
+    final firstLine = text.trim().split('\n').first.replaceAll(RegExp(r'\s+'), ' ').trim();
+    if (firstLine.isEmpty) return 'Nutrition Chat';
+    if (firstLine.length <= 42) return firstLine;
+    return '${firstLine.substring(0, 39).trimRight()}...';
+  }
+
   /// Appends a user message to the UI log, and starts processMessage.
   Future<void> sendUserMessage(String text, A2uiTransportAdapter transport) async {
     if (_currentSession == null) {
       await startNewSession();
     }
 
-    final session = _currentSession!;
+    var session = _currentSession!;
+    if (session.title == 'New AI Chat' || session.title == 'Meal Scan Context Chat') {
+      final newTitle = _deriveTitleFromPrompt(text);
+      session = session.copyWith(title: newTitle, lastMsgAt: DateTime.now());
+      _currentSession = session;
+      final sIdx = _sessions.indexWhere((s) => s.sessionId == session.sessionId);
+      if (sIdx != -1) {
+        _sessions[sIdx] = session;
+      }
+      await LocalDatabaseService.instance.updateSessionTitle(session.sessionId, newTitle);
+    }
+
     final userMessage = ChatMessage.user(text);
 
     // Add local user message item to UI

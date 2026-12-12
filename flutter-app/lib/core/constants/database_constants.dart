@@ -1,6 +1,6 @@
 class DatabaseConstants {
   static const String dbName = 'local_cache.db';
-  static const int dbVersion = 2;
+  static const int dbVersion = 3;
 
   // Tables
   static const String tableUserProfile = 'user_profile_cache';

@@ -41,6 +41,7 @@ class _AskAiViewState extends State<AskAiView> {
   final TextEditingController _inputController = TextEditingController();
   final FocusNode _inputFocusNode = FocusNode();
   final ScrollController _scrollController = ScrollController();
+  DateTime? _lastScrollAt;
 
   @override
   void initState() {
@@ -150,23 +151,22 @@ class _AskAiViewState extends State<AskAiView> {
     _transport.sendRequest(ChatMessage.user(text));
   }
 
-  void _scrollToBottom() {
+  void _scrollToBottom({bool force = false}) {
+    final now = DateTime.now();
+    if (!force &&
+        _lastScrollAt != null &&
+        now.difference(_lastScrollAt!) < const Duration(milliseconds: 220)) {
+      return;
+    }
+    _lastScrollAt = now;
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
           _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 300),
+          duration: const Duration(milliseconds: 180),
           curve: Curves.easeOut,
         );
-        Future.delayed(const Duration(milliseconds: 100), () {
-          if (_scrollController.hasClients) {
-            _scrollController.animateTo(
-              _scrollController.position.maxScrollExtent,
-              duration: const Duration(milliseconds: 150),
-              curve: Curves.easeOut,
-            );
-          }
-        });
       }
     });
   }
@@ -221,7 +221,10 @@ class _AskAiViewState extends State<AskAiView> {
                               final item = viewModel.chatItems[index];
                               final isLast =
                                   index == viewModel.chatItems.length - 1;
-                              return _buildChatItem(item, isLast);
+                              return KeyedSubtree(
+                                key: ValueKey(item.id),
+                                child: _buildChatItem(item, isLast),
+                              );
                             },
                           ),
                   ),

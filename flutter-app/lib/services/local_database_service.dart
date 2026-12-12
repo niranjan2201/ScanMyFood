@@ -34,6 +34,7 @@ class LocalDatabaseService {
   static const String _createAiChatSessionsTableQuery = '''
     CREATE TABLE ${DatabaseConstants.tableAiChatSessions} (
       ${DatabaseConstants.columnSessionId} TEXT PRIMARY KEY,
+      ${DatabaseConstants.columnUserId} TEXT,
       ${DatabaseConstants.columnTitle} TEXT NOT NULL,
       ${DatabaseConstants.columnMealContext} TEXT,
       ${DatabaseConstants.columnCreatedAt} INTEGER NOT NULL,
@@ -89,6 +90,15 @@ class LocalDatabaseService {
     if (oldVersion < 2) {
       await db.execute(_createAiChatSessionsTableQuery);
       await db.execute(_createAiChatMessagesTableQuery);
+    }
+    if (oldVersion < 3) {
+      try {
+        await db.execute(
+          'ALTER TABLE ${DatabaseConstants.tableAiChatSessions} ADD COLUMN ${DatabaseConstants.columnUserId} TEXT',
+        );
+      } catch (e) {
+        logger.d('user_id column may already exist on ai_chat_sessions: $e');
+      }
     }
   }
 
@@ -254,17 +264,33 @@ class LocalDatabaseService {
     }
   }
 
-  Future<List<AiChatSession>> getSessions() async {
+  Future<List<AiChatSession>> getSessions({String? userId}) async {
     try {
       final db = await database;
       final List<Map<String, dynamic>> maps = await db.query(
         DatabaseConstants.tableAiChatSessions,
+        where: userId != null ? '${DatabaseConstants.columnUserId} = ?' : null,
+        whereArgs: userId != null ? [userId] : null,
         orderBy: '${DatabaseConstants.columnLastMsgAt} DESC',
       );
       return maps.map((map) => AiChatSession.fromMap(map)).toList();
     } catch (e) {
       logger.e('Failed to get AI Chat Sessions: $e');
       return [];
+    }
+  }
+
+  Future<void> updateSessionTitle(String sessionId, String title) async {
+    try {
+      final db = await database;
+      await db.update(
+        DatabaseConstants.tableAiChatSessions,
+        {DatabaseConstants.columnTitle: title},
+        where: '${DatabaseConstants.columnSessionId} = ?',
+        whereArgs: [sessionId],
+      );
+    } catch (e) {
+      logger.e('Failed to update AI Chat Session title: $e');
     }
   }
 

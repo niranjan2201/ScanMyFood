@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:read_the_label/services/auth_service.dart';
 import 'package:read_the_label/theme/app_colors.dart';
 import 'package:read_the_label/theme/app_text_styles.dart';
+import 'package:read_the_label/viewmodels/ai_chat_view_model.dart';
 import 'package:read_the_label/viewmodels/daily_intake_view_model.dart';
 import 'package:read_the_label/views/widgets/daily_intake/edit_nutrient_goals_sheet.dart';
 
@@ -135,6 +136,8 @@ class SettingsView extends StatelessWidget {
     );
 
     if (confirm == true) {
+      // Clear per-user chat state before signing out
+      context.read<AiChatViewModel>().clearUserState();
       // Perform sign out
       await authService.signOut();
 

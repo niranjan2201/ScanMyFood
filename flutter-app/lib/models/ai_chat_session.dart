@@ -1,5 +1,6 @@
 class AiChatSession {
   final String sessionId;
+  final String? userId;
   final String title;
   final String? mealContext;
   final DateTime createdAt;
@@ -7,6 +8,7 @@ class AiChatSession {
 
   AiChatSession({
     required this.sessionId,
+    this.userId,
     required this.title,
     this.mealContext,
     required this.createdAt,
@@ -16,6 +18,7 @@ class AiChatSession {
   factory AiChatSession.fromMap(Map<String, dynamic> map) {
     return AiChatSession(
       sessionId: map['session_id'] as String,
+      userId: map['user_id'] as String?,
       title: map['title'] as String,
       mealContext: map['meal_context'] as String?,
       createdAt: DateTime.fromMillisecondsSinceEpoch(map['created_at'] as int),
@@ -26,6 +29,7 @@ class AiChatSession {
   Map<String, dynamic> toMap() {
     return {
       'session_id': sessionId,
+      'user_id': userId,
       'title': title,
       'meal_context': mealContext,
       'created_at': createdAt.millisecondsSinceEpoch,
@@ -35,6 +39,7 @@ class AiChatSession {
 
   AiChatSession copyWith({
     String? sessionId,
+    String? userId,
     String? title,
     String? mealContext,
     DateTime? createdAt,
@@ -42,6 +47,7 @@ class AiChatSession {
   }) {
     return AiChatSession(
       sessionId: sessionId ?? this.sessionId,
+      userId: userId ?? this.userId,
       title: title ?? this.title,
       mealContext: mealContext ?? this.mealContext,
       createdAt: createdAt ?? this.createdAt,
