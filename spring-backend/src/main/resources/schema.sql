@@ -236,6 +236,50 @@ CREATE INDEX IF NOT EXISTS idx_user_hc_user_id           ON user_health_conditio
 CREATE INDEX IF NOT EXISTS idx_product_concern_label_id  ON product_primary_concern(product_label_id);
 
 -- ----------------------------------------------------------------
+-- daily_water_intake  (persisted daily hydration in ml, default 750)
+-- ----------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS daily_water_intake (
+    id          SERIAL PRIMARY KEY,
+    user_id     VARCHAR(255) NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    intake_date DATE NOT NULL,
+    water_ml    INTEGER NOT NULL DEFAULT 750,
+    updated_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (user_id, intake_date)
+);
+
+-- Ensure micronutrient columns exist on food_item_dictionary
+ALTER TABLE food_item_dictionary ADD COLUMN IF NOT EXISTS calcium_value_per_100g DOUBLE PRECISION DEFAULT 0;
+ALTER TABLE food_item_dictionary ADD COLUMN IF NOT EXISTS calcium_unit VARCHAR(20) DEFAULT 'mg';
+ALTER TABLE food_item_dictionary ADD COLUMN IF NOT EXISTS potassium_value_per_100g DOUBLE PRECISION DEFAULT 0;
+ALTER TABLE food_item_dictionary ADD COLUMN IF NOT EXISTS potassium_unit VARCHAR(20) DEFAULT 'mg';
+ALTER TABLE food_item_dictionary ADD COLUMN IF NOT EXISTS vitamin_c_value_per_100g DOUBLE PRECISION DEFAULT 0;
+ALTER TABLE food_item_dictionary ADD COLUMN IF NOT EXISTS vitamin_c_unit VARCHAR(20) DEFAULT 'mg';
+ALTER TABLE food_item_dictionary ADD COLUMN IF NOT EXISTS vitamin_d_value_per_100g DOUBLE PRECISION DEFAULT 0;
+ALTER TABLE food_item_dictionary ADD COLUMN IF NOT EXISTS vitamin_d_unit VARCHAR(20) DEFAULT 'mcg';
+
+-- Seed micronutrient reference values (Calcium, Potassium, Vitamin C, Vitamin D) per 100g
+UPDATE food_item_dictionary SET calcium_value_per_100g = 120.0, potassium_value_per_100g = 150.0, vitamin_c_value_per_100g = 0.0, vitamin_d_value_per_100g = 1.0 WHERE canonical_name = 'cow_milk' AND COALESCE(calcium_value_per_100g, 0) = 0;
+UPDATE food_item_dictionary SET calcium_value_per_100g = 110.0, potassium_value_per_100g = 140.0, vitamin_c_value_per_100g = 0.5, vitamin_d_value_per_100g = 0.2 WHERE canonical_name = 'curd' AND COALESCE(calcium_value_per_100g, 0) = 0;
+UPDATE food_item_dictionary SET calcium_value_per_100g = 208.0, potassium_value_per_100g = 100.0, vitamin_c_value_per_100g = 0.0, vitamin_d_value_per_100g = 0.5 WHERE canonical_name = 'paneer_raw' AND COALESCE(calcium_value_per_100g, 0) = 0;
+UPDATE food_item_dictionary SET calcium_value_per_100g = 130.0, potassium_value_per_100g = 180.0, vitamin_c_value_per_100g = 4.0, vitamin_d_value_per_100g = 0.3 WHERE canonical_name = 'paneer_curry' AND COALESCE(calcium_value_per_100g, 0) = 0;
+UPDATE food_item_dictionary SET calcium_value_per_100g = 145.0, potassium_value_per_100g = 280.0, vitamin_c_value_per_100g = 15.0, vitamin_d_value_per_100g = 0.2 WHERE canonical_name = 'palak_paneer' AND COALESCE(calcium_value_per_100g, 0) = 0;
+UPDATE food_item_dictionary SET calcium_value_per_100g = 18.0, potassium_value_per_100g = 240.0, vitamin_c_value_per_100g = 3.5, vitamin_d_value_per_100g = 0.1 WHERE canonical_name = 'chicken_curry' AND COALESCE(calcium_value_per_100g, 0) = 0;
+UPDATE food_item_dictionary SET calcium_value_per_100g = 15.0, potassium_value_per_100g = 256.0, vitamin_c_value_per_100g = 0.0, vitamin_d_value_per_100g = 0.1 WHERE canonical_name = 'cooked_chicken_breast' AND COALESCE(calcium_value_per_100g, 0) = 0;
+UPDATE food_item_dictionary SET calcium_value_per_100g = 35.0, potassium_value_per_100g = 280.0, vitamin_c_value_per_100g = 0.0, vitamin_d_value_per_100g = 0.0 WHERE canonical_name = 'roti' AND COALESCE(calcium_value_per_100g, 0) = 0;
+UPDATE food_item_dictionary SET calcium_value_per_100g = 12.0, potassium_value_per_100g = 65.0, vitamin_c_value_per_100g = 0.0, vitamin_d_value_per_100g = 0.0 WHERE canonical_name = 'jeera_rice' AND COALESCE(calcium_value_per_100g, 0) = 0;
+UPDATE food_item_dictionary SET calcium_value_per_100g = 10.0, potassium_value_per_100g = 35.0, vitamin_c_value_per_100g = 0.0, vitamin_d_value_per_100g = 0.0 WHERE canonical_name = 'cooked_white_rice' AND COALESCE(calcium_value_per_100g, 0) = 0;
+UPDATE food_item_dictionary SET calcium_value_per_100g = 50.0, potassium_value_per_100g = 126.0, vitamin_c_value_per_100g = 0.0, vitamin_d_value_per_100g = 2.2 WHERE canonical_name = 'boiled_egg' AND COALESCE(calcium_value_per_100g, 0) = 0;
+UPDATE food_item_dictionary SET calcium_value_per_100g = 5.0, potassium_value_per_100g = 358.0, vitamin_c_value_per_100g = 8.7, vitamin_d_value_per_100g = 0.0 WHERE canonical_name = 'banana' AND COALESCE(calcium_value_per_100g, 0) = 0;
+UPDATE food_item_dictionary SET calcium_value_per_100g = 40.0, potassium_value_per_100g = 181.0, vitamin_c_value_per_100g = 53.2, vitamin_d_value_per_100g = 0.0 WHERE canonical_name = 'orange' AND COALESCE(calcium_value_per_100g, 0) = 0;
+UPDATE food_item_dictionary SET calcium_value_per_100g = 18.0, potassium_value_per_100g = 417.0, vitamin_c_value_per_100g = 228.0, vitamin_d_value_per_100g = 0.0 WHERE canonical_name = 'guava' AND COALESCE(calcium_value_per_100g, 0) = 0;
+UPDATE food_item_dictionary SET calcium_value_per_100g = 21.0, potassium_value_per_100g = 250.0, vitamin_c_value_per_100g = 69.0, vitamin_d_value_per_100g = 0.0 WHERE canonical_name = 'ber' AND COALESCE(calcium_value_per_100g, 0) = 0;
+UPDATE food_item_dictionary SET calcium_value_per_100g = 15.0, potassium_value_per_100g = 384.0, vitamin_c_value_per_100g = 0.0, vitamin_d_value_per_100g = 13.1 WHERE canonical_name = 'salmon_cooked' AND COALESCE(calcium_value_per_100g, 0) = 0;
+UPDATE food_item_dictionary SET calcium_value_per_100g = 40.0, potassium_value_per_100g = 293.0, vitamin_c_value_per_100g = 64.9, vitamin_d_value_per_100g = 0.0 WHERE canonical_name = 'broccoli_cooked' AND COALESCE(calcium_value_per_100g, 0) = 0;
+UPDATE food_item_dictionary SET calcium_value_per_100g = 28.0, potassium_value_per_100g = 210.0, vitamin_c_value_per_100g = 2.0, vitamin_d_value_per_100g = 0.0 WHERE canonical_name = 'dal_tadka' AND COALESCE(calcium_value_per_100g, 0) = 0;
+UPDATE food_item_dictionary SET calcium_value_per_100g = 35.0, potassium_value_per_100g = 290.0, vitamin_c_value_per_100g = 3.0, vitamin_d_value_per_100g = 0.0 WHERE canonical_name = 'rajma_curry' AND COALESCE(calcium_value_per_100g, 0) = 0;
+UPDATE food_item_dictionary SET calcium_value_per_100g = 42.0, potassium_value_per_100g = 260.0, vitamin_c_value_per_100g = 4.0, vitamin_d_value_per_100g = 0.0 WHERE canonical_name = 'chana_masala' AND COALESCE(calcium_value_per_100g, 0) = 0;
+
+-- ----------------------------------------------------------------
 -- Verified Reference Seed Data (IFCT 2017 & USDA FoodData Central)
 -- ----------------------------------------------------------------
 INSERT INTO food_item_dictionary (

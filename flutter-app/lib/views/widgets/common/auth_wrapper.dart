@@ -22,7 +22,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final user = Provider.of<User?>(context);
+    final user = Provider.of<User?>(context) ?? FirebaseAuth.instance.currentUser;
 
     // Only re-run the check if the user has changed
     if (user?.uid != _lastUid) {
@@ -78,7 +78,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
 
   @override
   Widget build(BuildContext context) {
-    final user = Provider.of<User?>(context);
+    final user = Provider.of<User?>(context) ?? FirebaseAuth.instance.currentUser;
 
     if (user == null) {
       return const OnboardingGetstartedScreen();

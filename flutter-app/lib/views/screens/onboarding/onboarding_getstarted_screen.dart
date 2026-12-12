@@ -31,6 +31,7 @@ class _OnboardingGetstartedScreenState extends State<OnboardingGetstartedScreen>
   bool _expanded = false;
   bool _showSignInForm = false;
   bool _isLogin = true; // Toggle between Login and Register
+  bool _obscurePassword = true;
 
   @override
   void initState() {
@@ -307,6 +308,7 @@ class _OnboardingGetstartedScreenState extends State<OnboardingGetstartedScreen>
 
     return Scaffold(
       backgroundColor: AppColors.primaryBlack,
+      resizeToAvoidBottomInset: false,
       body: Stack(
         children: [
           // Background image
@@ -328,13 +330,14 @@ class _OnboardingGetstartedScreenState extends State<OnboardingGetstartedScreen>
               animation: _heightAnimation,
               builder: (context, child) {
                 final bottomPadding = MediaQuery.of(context).padding.bottom;
-                final computedHeight = size.height * _heightAnimation.value + bottomPadding;
+                final topPadding = MediaQuery.of(context).padding.top;
+                final keyboardInset = MediaQuery.of(context).viewInsets.bottom;
+                final availableHeight = size.height - topPadding - 16;
+                final computedHeight =
+                    (size.height * _heightAnimation.value + bottomPadding + keyboardInset)
+                        .clamp(290.0 + bottomPadding, availableHeight);
                 return Container(
                   height: computedHeight,
-                  constraints: BoxConstraints(
-                    minHeight: 290 + bottomPadding,
-                    maxHeight: size.height * 0.85,
-                  ),
                   decoration: const BoxDecoration(
                     color: AppColors.primaryBlack,
                     borderRadius: BorderRadius.only(
@@ -348,7 +351,7 @@ class _OnboardingGetstartedScreenState extends State<OnboardingGetstartedScreen>
                         left: 24.0,
                         right: 24.0,
                         top: 24.0,
-                        bottom: bottomPadding + 20.0,
+                        bottom: bottomPadding + keyboardInset + 20.0,
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -496,7 +499,7 @@ class _OnboardingGetstartedScreenState extends State<OnboardingGetstartedScreen>
                                         // Password field
                                         TextFormField(
                                           controller: _passwordController,
-                                          obscureText: true,
+                                          obscureText: _obscurePassword,
                                           style: const TextStyle(
                                             fontFamily:
                                                 AppTextStyles.fontFamily,
@@ -512,6 +515,20 @@ class _OnboardingGetstartedScreenState extends State<OnboardingGetstartedScreen>
                                             prefixIcon: const Icon(
                                               Icons.lock_outline,
                                               color: Colors.white70,
+                                            ),
+                                            suffixIcon: IconButton(
+                                              icon: Icon(
+                                                _obscurePassword
+                                                    ? Icons.visibility_off_outlined
+                                                    : Icons.visibility_outlined,
+                                                color: Colors.white70,
+                                              ),
+                                              onPressed: () {
+                                                setState(() {
+                                                  _obscurePassword =
+                                                      !_obscurePassword;
+                                                });
+                                              },
                                             ),
                                             enabledBorder: OutlineInputBorder(
                                               borderRadius:

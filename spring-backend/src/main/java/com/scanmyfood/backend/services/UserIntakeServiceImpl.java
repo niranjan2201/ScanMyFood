@@ -488,6 +488,10 @@ public class UserIntakeServiceImpl implements UserIntakeService {
         nutrients.add(new FoodNutrient(TOTAL_SUGARS, new Quantity(round(safeDouble(itemRecord.getTotalSugarsValuePer100g()) * factor), safeUnit(itemRecord.getTotalSugarsUnit(), "g"))));
         nutrients.add(new FoodNutrient(SODIUM, new Quantity(round(safeDouble(itemRecord.getSodiumValuePer100g()) * factor), safeUnit(itemRecord.getSodiumUnit(), "mg"))));
         nutrients.add(new FoodNutrient(IRON, new Quantity(round(safeDouble(itemRecord.getIronValuePer100g()) * factor), safeUnit(itemRecord.getIronUnit(), "mg"))));
+        nutrients.add(new FoodNutrient(CALCIUM, new Quantity(round(safeDouble(itemRecord.getCalciumValuePer100g()) * factor), safeUnit(itemRecord.getCalciumUnit(), "mg"))));
+        nutrients.add(new FoodNutrient(POTASSIUM, new Quantity(round(safeDouble(itemRecord.getPotassiumValuePer100g()) * factor), safeUnit(itemRecord.getPotassiumUnit(), "mg"))));
+        nutrients.add(new FoodNutrient(VITAMIN_C, new Quantity(round(safeDouble(itemRecord.getVitaminCValuePer100g()) * factor), safeUnit(itemRecord.getVitaminCUnit(), "mg"))));
+        nutrients.add(new FoodNutrient(VITAMIN_D, new Quantity(round(safeDouble(itemRecord.getVitaminDValuePer100g()) * factor), safeUnit(itemRecord.getVitaminDUnit(), "mcg"))));
 
         foodItem.setNutrients(nutrients);
         return foodItem;
@@ -527,6 +531,13 @@ public class UserIntakeServiceImpl implements UserIntakeService {
                 round(safeDouble(safeGetNutrientValue(map, SODIUM)) * factor), safeUnit(safeGetNutrientUnit(map, SODIUM), "mg"),
                 round(safeDouble(safeGetNutrientValue(map, IRON)) * factor), safeUnit(safeGetNutrientUnit(map, IRON), "mg"),
                 false
+        );
+        userIntakeMapper.updateFoodItemDictionaryMicronutrients(
+                canonicalName,
+                round(safeDouble(safeGetNutrientValue(map, CALCIUM)) * factor),
+                round(safeDouble(safeGetNutrientValue(map, POTASSIUM)) * factor),
+                round(safeDouble(safeGetNutrientValue(map, VITAMIN_C)) * factor),
+                round(safeDouble(safeGetNutrientValue(map, VITAMIN_D)) * factor)
         );
     }
 

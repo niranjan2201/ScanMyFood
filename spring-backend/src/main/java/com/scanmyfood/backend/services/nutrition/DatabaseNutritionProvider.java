@@ -46,6 +46,10 @@ public class DatabaseNutritionProvider implements NutritionDataProvider {
                     .sugarPer100g(safe(record.getTotalSugarsValuePer100g()))
                     .sodiumPer100g(safe(record.getSodiumValuePer100g()))
                     .ironPer100g(safe(record.getIronValuePer100g()))
+                    .calciumPer100g(safe(record.getCalciumValuePer100g()))
+                    .potassiumPer100g(safe(record.getPotassiumValuePer100g()))
+                    .vitaminCPer100g(safe(record.getVitaminCValuePer100g()))
+                    .vitaminDPer100g(safe(record.getVitaminDValuePer100g()))
                     .dataSource("DATABASE_STORE")
                     .verified(Boolean.TRUE.equals(record.getVerifiedInd()))
                     .build());

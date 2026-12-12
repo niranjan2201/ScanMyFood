@@ -20,4 +20,8 @@ abstract class IntakeRepositoryInterface {
       String userId, int dailyIntakeId);
 
   Future<bool> deleteIntake(String userId, int dailyIntakeId);
+
+  Future<int> getWaterIntake(String userId, DateTime date);
+
+  Future<void> saveWaterIntake(String userId, DateTime date, int waterMl);
 }

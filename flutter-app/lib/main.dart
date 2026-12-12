@@ -112,7 +112,7 @@ class MyApp extends StatelessWidget {
       StreamProvider<User?>(
         create: (context) =>
             Provider.of<AuthService>(context, listen: false).authStateChanges(),
-        initialData: null,
+        initialData: FirebaseAuth.instance.currentUser,
       ),
 
       // API Client

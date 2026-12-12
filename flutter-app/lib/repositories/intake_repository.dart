@@ -224,4 +224,32 @@ class IntakeRepository implements IntakeRepositoryInterface {
       throw Exception('Error deleting intake: $e');
     }
   }
+
+  @override
+  Future<int> getWaterIntake(String userId, DateTime date) async {
+    final dateStr =
+        '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+    final response = await _apiClient.get(
+      '/users/intake/water?userId=$userId&date=$dateStr',
+    );
+    final data = response['data'];
+    if (data is Map && data['waterMl'] != null) {
+      return (data['waterMl'] as num).toInt();
+    }
+    return 750;
+  }
+
+  @override
+  Future<void> saveWaterIntake(String userId, DateTime date, int waterMl) async {
+    final dateStr =
+        '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+    await _apiClient.post(
+      '/users/intake/water',
+      body: {
+        'userId': userId,
+        'date': dateStr,
+        'waterMl': waterMl,
+      },
+    );
+  }
 }

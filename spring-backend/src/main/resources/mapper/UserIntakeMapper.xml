@@ -101,6 +101,10 @@
             fid.total_sugars_value_per_100g AS totalSugarsValuePer100g, fid.total_sugars_unit AS totalSugarsUnit,
             fid.sodium_value_per_100g AS sodiumValuePer100g, fid.sodium_unit AS sodiumUnit,
             fid.iron_value_per_100g AS ironValuePer100g, fid.iron_unit AS ironUnit,
+            fid.calcium_value_per_100g AS calciumValuePer100g, fid.calcium_unit AS calciumUnit,
+            fid.potassium_value_per_100g AS potassiumValuePer100g, fid.potassium_unit AS potassiumUnit,
+            fid.vitamin_c_value_per_100g AS vitaminCValuePer100g, fid.vitamin_c_unit AS vitaminCUnit,
+            fid.vitamin_d_value_per_100g AS vitaminDValuePer100g, fid.vitamin_d_unit AS vitaminDUnit,
             fid.verified_ind AS verifiedInd
         FROM food_item fi
         LEFT JOIN food_item_dictionary fid ON fi.canonical_name = fid.canonical_name
@@ -195,6 +199,10 @@
             fid.total_sugars_value_per_100g AS totalSugarsValuePer100g, fid.total_sugars_unit AS totalSugarsUnit,
             fid.sodium_value_per_100g AS sodiumValuePer100g, fid.sodium_unit AS sodiumUnit,
             fid.iron_value_per_100g AS ironValuePer100g, fid.iron_unit AS ironUnit,
+            fid.calcium_value_per_100g AS calciumValuePer100g, fid.calcium_unit AS calciumUnit,
+            fid.potassium_value_per_100g AS potassiumValuePer100g, fid.potassium_unit AS potassiumUnit,
+            fid.vitamin_c_value_per_100g AS vitaminCValuePer100g, fid.vitamin_c_unit AS vitaminCUnit,
+            fid.vitamin_d_value_per_100g AS vitaminDValuePer100g, fid.vitamin_d_unit AS vitaminDUnit,
             fid.verified_ind AS verifiedInd
         FROM food_item_dictionary fid 
         INNER JOIN food_item_alias fia ON fid.canonical_name = fia.canonical_name

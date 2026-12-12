@@ -330,16 +330,24 @@ class DailyIntakeViewModel extends BaseViewModel {
 
   final Map<String, int> _waterMlByDate = {};
   int _waterGoalMl = 2500;
-  int get waterMl => _waterMlByDate[_formatDateKey(_selectedDate)] ?? 0;
+  int get waterMl => _waterMlByDate[_formatDateKey(_selectedDate)] ?? 750;
   int get waterGoalMl => _waterGoalMl;
 
   Future<void> loadWaterForDate(DateTime date) async {
+    final key = _formatDateKey(date);
     try {
       final prefs = await SharedPreferences.getInstance();
-      final key = _formatDateKey(date);
       _waterGoalMl = prefs.getInt('user_goal_water_ml') ?? 2500;
-      _waterMlByDate[key] = prefs.getInt('water_intake_$key') ?? 0;
+      _waterMlByDate[key] = prefs.getInt('water_intake_$key') ?? 750;
       notifyListeners();
+
+      final uid = authService.currentUser?.uid;
+      if (uid != null && uid.isNotEmpty) {
+        final serverWater = await intakeRepository.getWaterIntake(uid, date);
+        _waterMlByDate[key] = serverWater;
+        await prefs.setInt('water_intake_$key', serverWater);
+        notifyListeners();
+      }
     } catch (e) {
       debugPrint("Failed to load water intake: $e");
     }
@@ -348,13 +356,18 @@ class DailyIntakeViewModel extends BaseViewModel {
   Future<void> addWater(int deltaMl) async {
     try {
       final key = _formatDateKey(_selectedDate);
-      final current = _waterMlByDate[key] ?? 0;
+      final current = _waterMlByDate[key] ?? 750;
       final next = (current + deltaMl).clamp(0, 10000);
       _waterMlByDate[key] = next;
       notifyListeners();
 
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt('water_intake_$key', next);
+
+      final uid = authService.currentUser?.uid;
+      if (uid != null && uid.isNotEmpty) {
+        await intakeRepository.saveWaterIntake(uid, _selectedDate, next);
+      }
     } catch (e) {
       debugPrint("Failed to save water intake: $e");
     }

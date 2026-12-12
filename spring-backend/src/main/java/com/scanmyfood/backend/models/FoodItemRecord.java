@@ -35,6 +35,18 @@ public class FoodItemRecord {
     private Double ironValuePer100g;
     private String ironUnit;
 
+    private Double calciumValuePer100g;
+    private String calciumUnit;
+
+    private Double potassiumValuePer100g;
+    private String potassiumUnit;
+
+    private Double vitaminCValuePer100g;
+    private String vitaminCUnit;
+
+    private Double vitaminDValuePer100g;
+    private String vitaminDUnit;
+
     private Double saturatedFatValuePer100g;
     private String saturatedFatUnit;
 

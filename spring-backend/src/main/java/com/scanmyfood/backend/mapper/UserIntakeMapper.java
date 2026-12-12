@@ -238,4 +238,33 @@ public interface UserIntakeMapper {
             @Param("dailyIntakeId") Integer dailyIntakeId
     );
 
+    @Select("SELECT water_ml FROM daily_water_intake WHERE user_id = #{userId} AND intake_date = #{date} LIMIT 1")
+    Integer fetchWaterIntake(
+            @Param("userId") String userId,
+            @Param("date") LocalDate date
+    );
+
+    @Insert("INSERT INTO daily_water_intake (user_id, intake_date, water_ml, updated_at) " +
+            "VALUES (#{userId}, #{date}, #{waterMl}, CURRENT_TIMESTAMP) " +
+            "ON CONFLICT (user_id, intake_date) DO UPDATE SET water_ml = EXCLUDED.water_ml, updated_at = CURRENT_TIMESTAMP")
+    void upsertWaterIntake(
+            @Param("userId") String userId,
+            @Param("date") LocalDate date,
+            @Param("waterMl") int waterMl
+    );
+
+    @Update("UPDATE food_item_dictionary SET " +
+            "calcium_value_per_100g = #{calcium}, calcium_unit = 'mg', " +
+            "potassium_value_per_100g = #{potassium}, potassium_unit = 'mg', " +
+            "vitamin_c_value_per_100g = #{vitaminC}, vitamin_c_unit = 'mg', " +
+            "vitamin_d_value_per_100g = #{vitaminD}, vitamin_d_unit = 'mcg' " +
+            "WHERE canonical_name = #{canonicalName} AND (verified_ind IS DISTINCT FROM TRUE OR COALESCE(calcium_value_per_100g, 0) = 0)")
+    void updateFoodItemDictionaryMicronutrients(
+            @Param("canonicalName") String canonicalName,
+            @Param("calcium") double calcium,
+            @Param("potassium") double potassium,
+            @Param("vitaminC") double vitaminC,
+            @Param("vitaminD") double vitaminD
+    );
+
 }

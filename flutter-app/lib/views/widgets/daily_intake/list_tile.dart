@@ -276,6 +276,41 @@ class _AppListTileState extends State<AppListTile>
                     unit: NutrientUtils.getNutrientUnit(
                         widget.item, AppConstants.sodium),
                   ),
+                  if (NutrientUtils.getNutrientValue(widget.item, AppConstants.iron) > 0)
+                    _buildNutrientRow(
+                      iconPath: 'assets/icons/iron_icon.png',
+                      label: 'Iron',
+                      value: NutrientUtils.getNutrientValue(widget.item, AppConstants.iron) * portion,
+                      unit: 'mg',
+                    ),
+                  if (NutrientUtils.getNutrientValue(widget.item, AppConstants.calcium) > 0)
+                    _buildNutrientRow(
+                      iconPath: 'assets/icons/calcium_icon.png',
+                      label: 'Calcium',
+                      value: NutrientUtils.getNutrientValue(widget.item, AppConstants.calcium) * portion,
+                      unit: 'mg',
+                    ),
+                  if (NutrientUtils.getNutrientValue(widget.item, AppConstants.potassium) > 0)
+                    _buildNutrientRow(
+                      iconPath: 'assets/icons/potassium_icon.png',
+                      label: 'Potassium',
+                      value: NutrientUtils.getNutrientValue(widget.item, AppConstants.potassium) * portion,
+                      unit: 'mg',
+                    ),
+                  if (NutrientUtils.getNutrientValue(widget.item, AppConstants.vitaminC) > 0)
+                    _buildNutrientRow(
+                      iconPath: 'assets/icons/vitamin_c_icon.png',
+                      label: 'Vitamin C',
+                      value: NutrientUtils.getNutrientValue(widget.item, AppConstants.vitaminC) * portion,
+                      unit: 'mg',
+                    ),
+                  if (NutrientUtils.getNutrientValue(widget.item, AppConstants.vitaminD) > 0)
+                    _buildNutrientRow(
+                      iconPath: 'assets/icons/vitamin_d_icon.png',
+                      label: 'Vitamin D',
+                      value: NutrientUtils.getNutrientValue(widget.item, AppConstants.vitaminD) * portion,
+                      unit: 'mcg',
+                    ),
                 ],
               ),
             ),
@@ -299,6 +334,11 @@ class _AppListTileState extends State<AppListTile>
             iconPath,
             width: 20,
             height: 20,
+            errorBuilder: (_, __, ___) => const Icon(
+              Icons.bubble_chart_outlined,
+              size: 16,
+              color: AppColors.secondaryGreen,
+            ),
           ),
           const SizedBox(width: 8),
           Text.rich(

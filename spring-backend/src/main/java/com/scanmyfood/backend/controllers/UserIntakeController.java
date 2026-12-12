@@ -137,4 +137,33 @@ public class UserIntakeController {
         return ResponseEntity.ok(ApiResponse.success(deleted, "INTAKE_DELETED", "Food intake deleted successfully"));
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.scanmyfood.backend.mapper.UserIntakeMapper userIntakeMapper;
+
+    @GetMapping("/water")
+    public ResponseEntity<ApiResponse<java.util.Map<String, Object>>> getWaterIntake(
+            @RequestParam("userId") String userId,
+            @RequestParam("date") LocalDate date) {
+        Integer waterMl = userIntakeMapper.fetchWaterIntake(userId, date);
+        int effective = waterMl != null ? waterMl : 750;
+        return ResponseEntity.ok(ApiResponse.success(
+                java.util.Map.of("userId", userId, "date", date.toString(), "waterMl", effective),
+                "WATER_FETCHED",
+                "Water intake fetched successfully"));
+    }
+
+    @PostMapping("/water")
+    public ResponseEntity<ApiResponse<java.util.Map<String, Object>>> saveWaterIntake(
+            @RequestBody java.util.Map<String, Object> body) {
+        String userId = String.valueOf(body.get("userId"));
+        LocalDate date = LocalDate.parse(String.valueOf(body.get("date")));
+        int waterMl = ((Number) body.get("waterMl")).intValue();
+        int clamped = Math.max(0, Math.min(10000, waterMl));
+        userIntakeMapper.upsertWaterIntake(userId, date, clamped);
+        return ResponseEntity.ok(ApiResponse.success(
+                java.util.Map.of("userId", userId, "date", date.toString(), "waterMl", clamped),
+                "WATER_SAVED",
+                "Water intake saved successfully"));
+    }
+
 }
