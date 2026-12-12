@@ -245,7 +245,7 @@ class IntakeRepository implements IntakeRepositoryInterface {
         '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
     await _apiClient.post(
       '/users/intake/water',
-      body: {
+      {
         'userId': userId,
         'date': dateStr,
         'waterMl': waterMl,
